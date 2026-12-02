@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>미스터리 거래소</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%88%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="css/style.css"></head>
+<body>
+<div class="home">
+  <div><h1 class="title-logo">미스터리 <span>거래소</span></h1><p class="muted">초성 힌트로 규칙을 찾아 오를 회사에 투자합니다</p></div>
+  <div class="home-cards">
+    <a class="home-card" href="student.html"><div class="ico">📱</div><b>학생 입장</b><span class="muted">태블릿으로 참여합니다</span></a>
+    <a class="home-card" href="teacher.html"><div class="ico">🎛️</div><b>교사</b><span class="muted">PIN 입력 · 방 만들기 · 진행</span></a>
+    <a class="home-card" href="board.html"><div class="ico">🖥️</div><b>진행용 대시보드</b><span class="muted">TV·전자칠판 화면</span></a>
+  </div>
+</div>
+<script>if (new URLSearchParams(location.search).get('local') === '1') document.querySelectorAll('a.home-card').forEach(a => a.href += '?local=1');</script>
+</body></html>
