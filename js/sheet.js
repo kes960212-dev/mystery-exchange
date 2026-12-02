@@ -55,7 +55,7 @@ function draw() {
 
   const p2 = `<section class="page">${head(2)}
     <h2>2. 폭등 라운드 알아내기</h2>
-    <p class="q">🍎 ${M.note.replace('사과농장이 ', '<span class="key">사과농장</span>이 ')}</p>
+    <p class="q">🍎 ${M.sheetNote || M.note.replace('사과농장이 ', '<span class="key">사과농장</span>이 ')}</p>
     <div class="math">${math.qs.map(([q, fig], i) => `<div class="mq"><p><b>문제${math.qs.length > 1 ? ' ' + (i + 1) : ''}</b> ${q}</p>${fig}<div class="work"></div><div class="ans">답:</div></div>`).join('')}</div>
     <h2>3. 주가 변동 예상하기</h2>
     <p class="q">라운드마다 <span class="key">몇 코인 오르고 내릴지</span> 적습니다. (오르면 +, 내리면 −)</p>
