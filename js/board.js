@@ -44,8 +44,8 @@ function render() {
       <div class="rule-cards">
         <div class="rule-card"><b>🔎 관찰</b>10라운드 동안 회사의 주가 그래프를 살펴봅니다</div>
         <div class="rule-card"><b>🧩 추리</b>초성 힌트와 수학 힌트로 규칙을 찾습니다</div>
-        <div class="rule-card"><b>💰 투자</b>라운드마다 회사 1곳을 골라 투자합니다</div>
-        <div class="rule-card"><b>🔒 시크릿</b>${s.mode === 'team' ? '모둠' : '한 사람'}마다 1번, 회사 1곳의 그 라운드 변동을 가립니다</div>
+        <div class="rule-card"><b>💰 투자</b>회사 1곳의 주식을 1주, 2주 … 삽니다. 시작 주가 1주 ${G.START_PRICE}코인</div>
+        <div class="rule-card"><b>🔒 시크릿</b>${s.mode === 'team' ? '모둠' : '한 사람'}마다 1번, 그 라운드 발표 때 회사 1곳의 변동을 가립니다</div>
         <div class="rule-card"><b>🏆 코인</b>처음 ${s.startCoins ?? 50}코인. 내 코인은 ${s.mode === 'team' ? '우리 모둠' : '나'}만 봅니다. 코인이 가장 많으면 우승!</div>
       </div>`;
   } else if (phase === 'hint') {
@@ -54,23 +54,23 @@ function render() {
   } else if (phase === 'choose') {
     const picks = D.picks?.[RK()] || {};
     const n = us.filter((u) => picks[u.id]).length;
-    body = `${big(`${r}라운드 — 투자할 회사 1곳을 고릅니다`)}
-      <div class="cgrid" style="width:min(100%,1300px);margin:0 auto">${G.COMPANIES.map((c) => `<div class="cbox" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="cc">${c.cho}</span></div>`).join('')}</div>
+    body = `${big(`${r}라운드 — 회사 1곳의 주식을 몇 주 살까요?`)}
+      <div class="cgrid" style="width:min(100%,1300px);margin:0 auto">${G.COMPANIES.map((c) => `<div class="cbox" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="price">1주 <b>${G.priceAt(D, c.id, r - 1)}</b>코인</span></div>`).join('')}</div>
       ${st().deadline ? '<div class="timer" id="b-timer"></div>' : ''}
       <div class="row" style="font-size:clamp(1.1rem,2vw,1.7rem);font-weight:800"><span class="grow">선택 완료</span><span>${n} / ${us.length}${s.mode === 'team' ? '모둠' : '명'}</span></div>
       <div class="progress"><i style="width:${us.length ? (n / us.length) * 100 : 0}%"></i></div>
-      ${r > 1 ? `<div style="width:min(100%,1100px);margin:0 auto">${chartSVG(D, null, r - 1, s.reveal === 'num')}</div>` : ''}
+      ${r > 1 ? `<div style="width:min(100%,1100px);margin:0 auto">${chartSVG(D, null, r - 1, true)}</div>` : ''}
       ${st().decoded ? hintsHTML(D, true) : ''}`;
   } else if (phase === 'reveal') {
     body = `${big(`${r}라운드 결과`)}
-      <div class="cgrid six" style="width:min(100%,1400px);margin:0 auto">${G.COMPANIES.map((c) => { if (G.isHidden(D, null, r, c.id)) return `<div class="cbox" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="lockbig">🔒 시크릿</span></div>`; const v = G.changeOf(D, c.id, r); return `<div class="cbox" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="dirbig d-${G.dir(v)}">${s.reveal === 'num' ? G.signed(v) : G.DIR_LABEL[G.dir(v)]}</span></div>`; }).join('')}</div>
-      <div style="width:min(100%,1100px);margin:0 auto">${chartSVG(D, null, r, s.reveal === 'num')}</div>`;
+      <div class="cgrid six" style="width:min(100%,1400px);margin:0 auto">${G.COMPANIES.map((c) => { if (G.isHidden(D, null, r, c.id)) return `<div class="cbox" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="lockbig">🔒 시크릿</span><span class="newp">1주 ? 코인</span></div>`; const v = G.changeOf(D, c.id, r); return `<div class="cbox" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="dirbig d-${G.dir(v)}">${G.signed(v)}</span><span class="newp">${G.priceAt(D, c.id, r - 1)} → <b style="color:var(--gold)">${G.priceAt(D, c.id, r)}</b>코인</span></div>`; }).join('')}</div>
+      <div style="width:min(100%,1100px);margin:0 auto">${chartSVG(D, null, r, true)}</div>`;
   } else if (phase === 'final') {
     if ((st().step || 0) === 0) {
       const used = Object.entries(D.secrets || {}).map(([uid, x]) => { const u = G.units(D).find((q) => q.id === uid); const c = G.companyOf(x.company); return u && c ? `<span class="jn">${esc(u.name)} → ${x.round}R ${c.emoji} ${c.name}</span>` : ''; }).join('');
       body = `${big('10라운드 끝! 시크릿까지 모두 공개합니다')}<div style="width:min(100%,1100px);margin:0 auto">${chartSVG(D, null, G.ROUNDS, true)}</div>${historyHTML(D, G.ROUNDS, true)}
         ${used ? `<div class="joined-names" style="justify-content:center;margin-top:8px">🔒 ${used}</div>` : ''}
-        <p class="muted" style="text-align:center;font-size:clamp(1rem,1.6vw,1.4rem)">오른 값은 더하고 내린 값은 뺍니다 · 매 라운드 가장 많이 오른 회사만 고르면 ${G.signed(G.maxScore(D))}코인</p>`;
+        <p class="muted" style="text-align:center;font-size:clamp(1rem,1.6vw,1.4rem)">번 코인 = 산 주식 수 × 주가 변동 · 모든 회사는 1주 ${G.START_PRICE}코인에서 시작했습니다</p>`;
     } else {
       const rk = G.ranking(D);
       body = `${big('🏆 최종 순위')}

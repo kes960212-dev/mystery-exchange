@@ -65,10 +65,10 @@ function draw() {
 
   const p3 = `<section class="page">${head(3)}
     <h2>4. 투자 기록하기</h2>
-    <p class="q">처음 코인은 <span class="key">${opt.s}코인</span>입니다. ${unitWord}의 코인은 ${unitWord}만 압니다.</p>
-    <table class="rec"><tr><th>라운드</th><th>고른 회사</th><th>시크릿 🔒</th><th>변동 코인</th><th>내 코인</th></tr>
-      <tr><td>시작</td><td>—</td><td>—</td><td>—</td><td><b>${opt.s}</b></td></tr>
-      ${R.map((r) => `<tr><td>${r}R</td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>
+    <p class="q">처음 코인은 <span class="key">${opt.s}코인</span>, 모든 회사의 시작 주가는 <span class="key">1주 ${BASE}코인</span>입니다.</p>
+    <table class="rec"><tr><th>라운드</th><th>고른 회사</th><th>1주 가격</th><th>산 주식 수</th><th>주가 변동</th><th>번 코인</th><th>내 코인</th><th>🔒</th></tr>
+      <tr><td>시작</td><td>—</td><td>${BASE}</td><td>—</td><td>—</td><td>—</td><td><b>${opt.s}</b></td><td>—</td></tr>
+      ${R.map((r) => `<tr><td>${r}R</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>
     <table style="margin-top:6mm"><tr><th style="width:34%">최종 코인</th><th style="width:33%">순위</th><th>시크릿을 건 라운드와 회사</th></tr><tr><td style="height:14mm"></td><td></td><td></td></tr></table>
   </section>`;
 

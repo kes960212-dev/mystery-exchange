@@ -43,7 +43,6 @@ function boot() {
           <label class="f">모둠 수<input type="number" id="c-teams" min="2" max="8" value="${G.teamsFor(23)}"></label>
           <label class="f">난이도 (힌트 버전)<select id="c-ver">${Object.entries(G.VERSIONS).map(([k, v]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${v.label} — ${v.desc}</option>`).join('')}</select></label>
           <label class="f">처음 코인<input type="number" id="c-start" min="10" max="200" step="5" value="50"></label>
-          <label class="f">대시보드 발표<select id="c-reveal"><option value="dir" selected>오름·내림 + 눈금 없는 그래프 (코인 수는 힌트로)</option><option value="num">변동 코인 수와 눈금까지 공개</option></select></label>
           <label class="f">사과농장 수학 힌트<select id="c-math"><option value="4">4학년 문제</option><option value="5">5학년 문제</option><option value="6" selected>6학년 문제</option><option value="sheet">학습지 문제 사용 (앱에 안 보임)</option></select></label>
           <label class="f">회사 고르기 시간(초, 0=무제한)<input type="number" id="c-sec" min="0" max="600" step="10" value="60"></label>
         </div>
@@ -78,7 +77,7 @@ async function createRoom() {
     studentCount: Math.max(2, Math.min(40, Number($('#c-n').value) || 23)),
     mode: $('#c-mode').value,
     teams: Math.max(2, Math.min(8, Number($('#c-teams').value) || 2)),
-    reveal: $('#c-reveal').value,
+    reveal: 'num',
     version: $('#c-ver').value,
     startCoins: Math.max(10, Math.min(200, Number($('#c-start').value) || 50)),
     math: $('#c-math').value,
@@ -132,7 +131,7 @@ function renderStructure() {
   } else if (st.phase === 'reveal') {
     const last = st.round >= G.ROUNDS;
     const hid = Object.entries(D.secrets || {}).filter(([, x]) => x.round === st.round).map(([uid, x]) => `${esc(G.units(D).find((u) => u.id === uid)?.name || '')} → ${G.companyOf(x.company)?.name}`).join(', ');
-    ctrl = `<p>${rt} 대시보드에 회사별 ${s.reveal === 'num' ? '변동 코인' : '오름·내림'}과 주가 그래프가 발표되었습니다.${hid ? `<br>🔒 이번 라운드 시크릿: ${hid}` : ''}</p>
+    ctrl = `<p>${rt} 대시보드에 회사별 변동 코인·새 주가와 주가 그래프가 발표되었습니다.${hid ? `<br>🔒 이번 라운드 시크릿: ${hid}` : ''}</p>
       <div class="ctrl">${last ? '<button class="btn primary big" id="final">🏆 10라운드 끝 · 결과 확인</button>' : `<button class="btn primary big" id="start-round">${st.round + 1}라운드 · 회사 고르기</button>`}</div>`;
   } else if (st.phase === 'final') {
     ctrl = `<h2>🏆 결과 확인</h2><div class="ctrl" style="margin-bottom:10px">${(st.step || 0) === 0 ? '<button class="btn gold big" id="step">▶ 순위 발표</button>' : '<button class="btn ghost" id="step-back">◀ 변동표 화면으로</button>'}</div>`;
@@ -141,7 +140,7 @@ function renderStructure() {
   const bar = `<div class="phase-bar">${PHASES.map(([k, l]) => `<span class="tag ${k === st.phase ? 'now' : ''}">${l}</span>`).join('')}</div>`;
   m.innerHTML = bar + `<div class="panel">${ctrl}${decodeBtn ? `<div class="ctrl" style="margin-top:10px">${decodeBtn}</div>` : ''}</div>
     <div class="panel"><h2>${s.mode === 'team' ? '모둠' : '학생'}별 선택과 점수 (교사만)</h2><div id="live" style="overflow:auto"></div></div>
-    <div class="panel"><h2>교사용 정답표 <span class="tag">${G.ver(D).label}</span></h2>${historyHTML(D, G.ROUNDS, true, null, '*')}${chartSVG(D, '*', G.ROUNDS, true)}<p class="muted small">매 라운드 가장 많이 오르는 회사를 고르면 변동 ${G.signed(G.maxScore(D))}코인 · 처음 ${s.startCoins ?? 50}코인</p></div>
+    <div class="panel"><h2>교사용 정답표 <span class="tag">${G.ver(D).label}</span></h2>${historyHTML(D, G.ROUNDS, true, null, '*')}${chartSVG(D, '*', G.ROUNDS, true)}<p class="muted small">시작 주가 1주 ${G.START_PRICE}코인 · 처음 ${s.startCoins ?? 50}코인 · 번 코인 = 주식 수 × 주가 변동</p></div>
     <div class="panel"><div class="ctrl"><button class="btn ghost" id="reset-game">처음부터 다시 (학생 유지)</button><span class="muted small">선택·점수가 모두 지워집니다.</span></div></div>`;
   bind();
 }
@@ -197,11 +196,12 @@ function renderLive() {
       const cells = Array.from({ length: G.ROUNDS }, (_, i) => {
         const p = D.picks?.[G.rk(i + 1)]?.[u.id];
         if (!p) return '<td class="muted">·</td>';
-        const c = G.companyOf(p.company); const v = G.changeOf(D, p.company, i + 1);
-        return `<td title="${esc(p.by || '')}">${c.emoji}<br><span class="small d-${G.dir(v)}">${G.signed(v)}</span></td>`;
+        const c = G.companyOf(p.company); const q = G.qtyOf(p); const v = G.changeOf(D, p.company, i + 1) * q;
+        const shown = i + 1 < st.round || st.phase !== 'choose';
+        return `<td title="${esc(p.by || '')}">${c.emoji} ${q}주<br><span class="small d-${G.dir(v)}">${shown ? G.signed(v) : ''}</span></td>`;
       }).join('');
       return `<tr><td class="l"><b>${esc(u.name)}</b>${s.mode === 'team' ? `<br><span class="muted small">${esc(u.members.join(', '))}</span>` : ''}</td>${cells}<td>${sec ? `${sec.round}R ${G.companyOf(sec.company)?.emoji}` : '-'}</td><td class="d-${G.dir(sc.total)}">${G.signed(sc.total)}</td><td><b>${sc.coins}</b></td></tr>`;
-    }).join('')}</table><p class="muted small">코인 = 처음 코인 + 오른 코인 합 − 내린 코인 합 (${upTo}라운드까지). 학생은 자기 ${s.mode === 'team' ? '모둠' : ''} 코인만 봅니다.</p>`;
+    }).join('')}</table><p class="muted small">코인 = 처음 코인 + (산 주식 수 × 주가 변동)의 합 (${upTo}라운드까지). 학생은 자기 ${s.mode === 'team' ? '모둠' : ''} 코인만 봅니다.</p>`;
 }
 
 setInterval(() => {

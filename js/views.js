@@ -14,11 +14,11 @@ export function hintsHTML(D, decoded = false) {
 
 // 주가 꺾은선 그래프 — 모든 회사가 시작 주가 BASE에서 출발. 세로축 0~60 고정(라운드마다 눈금이 바뀌지 않게)
 // 시작 주가 100. 세로축은 버전의 10라운드 전체 범위로 게임 내내 고정(라운드마다 눈금이 바뀌지 않게)
-export const BASE = 100;
+export const BASE = G.START_PRICE;
 export function axisOf(D) {
   let lo = 0, hi = 0;
   for (const c of G.COMPANIES) { let s = 0; for (let r = 1; r <= G.ROUNDS; r++) { s += G.changeOf(D, c.id, r); lo = Math.min(lo, s); hi = Math.max(hi, s); } }
-  return { min: BASE + Math.floor(lo / 5) * 5 - 5, max: BASE + Math.ceil(hi / 5) * 5 + 5 };
+  return { min: Math.max(0, BASE + Math.floor(lo / 5) * 5 - 5), max: BASE + Math.ceil(hi / 5) * 5 + 5 };
 }
 export function chartSVG(D, viewer, upTo, showNums = true) {
   const W = 900, H = 420, L = 54, Rm = 120, T = 18, B = 44;
@@ -47,8 +47,8 @@ export function chartSVG(D, viewer, upTo, showNums = true) {
   });
   // 끝 이름표가 겹치지 않게 세로로 벌리기
   ends.sort((a, b) => a.py - b.py);
-  for (let i = 1; i < ends.length; i++) if (ends[i].py - ends[i - 1].py < 22) ends[i].ly = (ends[i - 1].ly ?? ends[i - 1].py) + 22;
-  const labels = ends.map((e) => { const ly = Math.max(e.ly ?? e.py, ends[0].py); return `<text x="${e.px + 12}" y="${ly + 6}" class="lb" fill="${e.c.color}">${e.c.emoji} ${showNums ? (e.dashed ? '?' : e.v) : ''}</text>`; }).join('');
+  ends.forEach((e, i) => { e.ly = i ? Math.max(e.py, ends[i - 1].ly + 22) : e.py; });
+  const labels = ends.map((e) => { const ly = e.ly; return `<text x="${e.px + 12}" y="${ly + 6}" class="lb" fill="${e.c.color}">${e.c.emoji} ${showNums ? (e.dashed ? '?' : e.v) : ''}</text>`; }).join('');
   return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="회사별 주가 꺾은선 그래프">${g}${lines}${labels}</svg>
     <div class="legend">${G.COMPANIES.map((c) => `<span><i style="background:${c.color}"></i>${c.emoji} ${c.name}</span>`).join('')}<span class="muted">🔒 = 시크릿 (점선은 가려진 변동을 뺀 값)</span></div></div>`;
 }
@@ -97,6 +97,6 @@ export function historyHTML(D, upTo, showNums = false, highlightUnit = null, vie
     const v = G.changeOf(D, c.id, i + 1);
     const picked = highlightUnit && D?.picks?.[G.rk(i + 1)]?.[highlightUnit]?.company === c.id;
     return `<td class="d-${G.dir(v)} ${picked ? 'picked' : ''}">${showNums ? G.signed(v) : { up: '▲', down: '▼', flat: '—' }[G.dir(v)]}</td>`;
-  }).join('')}</tr>`).join('');
-  return `<table class="t hist"><tr><th class="l">회사</th>${Array.from({ length: G.ROUNDS }, (_, i) => `<th>${i + 1}R</th>`).join('')}</tr>${rows}</table>`;
+  }).join('')}<td><b>${G.isHidden(D, viewer, upTo, c.id) ? '?' : G.priceAt(D, c.id, upTo)}</b></td></tr>`).join('');
+  return `<table class="t hist"><tr><th class="l">회사</th>${Array.from({ length: G.ROUNDS }, (_, i) => `<th>${i + 1}R</th>`).join('')}<th>주가</th></tr>${rows}</table>`;
 }

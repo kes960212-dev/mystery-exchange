@@ -325,3 +325,11 @@ details.adv{margin-top:12px}details.adv summary{cursor:pointer;color:var(--muted
 .cgrid.six{grid-template-columns:repeat(6,minmax(0,1fr))}
 .cgrid.six .cbox{padding:10px 6px}
 .cgrid.six .dirbig,.cgrid.six .lockbig{font-size:clamp(1rem,2vw,1.8rem)}
+.cbox .price{font-size:clamp(.95rem,1.6vw,1.3rem)}
+.cbox .price b{color:var(--gold);font-size:1.3em}
+.cbox .newp{font-size:clamp(1rem,1.8vw,1.6rem);font-weight:800}
+.buy{text-align:center}
+.stepper{display:flex;justify-content:center;align-items:center;gap:12px;margin:6px 0}
+.stepper b{font-size:2.2rem;min-width:90px}
+.stepper .btn.big{font-size:1.8rem;min-width:64px}
+.buyline{font-size:1.15rem}

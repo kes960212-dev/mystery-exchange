@@ -85,6 +85,14 @@ export const ver = (D) => VERSIONS[D?.settings?.version] || VERSIONS.easy;
 export const changeOf = (D, cid, round) => (ver(D).changes[cid] || [])[round - 1] ?? 0;
 export const maxScore = (D) => Array.from({ length: ROUNDS }, (_, i) => Math.max(...COMPANIES.map((c) => ver(D).changes[c.id][i]))).reduce((a, b) => a + b, 0);
 
+// 주식: 모든 회사 시작 주가 12코인 (10이면 '보통' 별빛극장이 0코인까지 떨어져 공짜로 살 수 있게 됨)
+export const START_PRICE = 12;
+// r라운드가 끝난 뒤의 주가 (r=0 이면 시작 주가)
+export function priceAt(D, cid, r) { let p = START_PRICE; for (let i = 1; i <= r; i++) p += changeOf(D, cid, i); return p; }
+export const qtyOf = (pick) => (pick ? Math.max(0, Number(pick.qty ?? 1)) : 0);
+// r라운드에 살 수 있는 최대 주식 수 = (r-1라운드까지의 코인) ÷ (r-1라운드 뒤 주가)
+export function maxShares(D, uid, r, cid) { const coins = scoreOf(D, uid, r - 1).coins; const p = priceAt(D, cid, r - 1); return p > 0 ? Math.max(0, Math.floor(coins / p)) : 0; }
+
 export const dir = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : 'flat');
 export const DIR_LABEL = { up: '▲ 오름', down: '▼ 내림', flat: '— 그대로' };
 export const signed = (n) => (n > 0 ? '+' + n : String(n));
@@ -109,8 +117,9 @@ export function teamsFor(n) { return Math.max(2, Math.min(8, Math.round(n / 4)))
 // 시크릿: 단위마다 1번. secrets/{uid} = {round, company}
 export const secretOf = (D, uid) => D?.secrets?.[uid] || null;
 // viewer(단위 id, 없으면 공개 화면)에게 이 회사·라운드의 변동이 가려지는지
+// 가려지는 때: 그 라운드 발표(reveal) 동안만. 다음 라운드에는 주식을 사야 하므로 실제 주가를 보여 줌
 export function isHidden(D, viewer, r, cid) {
-  if (viewer === '*' || D?.state?.phase === 'final') return false;
+  if (viewer === '*' || D?.state?.phase !== 'reveal' || D?.state?.round !== r) return false;
   return Object.entries(D?.secrets || {}).some(([uid, s]) => uid !== viewer && s?.round === r && s?.company === cid);
 }
 
@@ -118,9 +127,10 @@ export function isHidden(D, viewer, r, cid) {
 export function scoreOf(D, uid, upTo = ROUNDS) {
   let up = 0, down = 0;
   for (let r = 1; r <= upTo; r++) {
-    const c = D?.picks?.[rk(r)]?.[uid]?.company;
+    const pk = D?.picks?.[rk(r)]?.[uid];
+    const c = pk?.company;
     if (!c) continue;
-    const v = changeOf(D, c, r);
+    const v = changeOf(D, c, r) * qtyOf(pk);
     if (v > 0) up += v; else down += -v;
   }
   const start = D?.settings?.startCoins ?? 50;
