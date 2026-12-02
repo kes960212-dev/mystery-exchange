@@ -95,7 +95,7 @@ export function historyHTML(D, upTo, showNums = false, highlightUnit = null, vie
     if (i + 1 > upTo) return '<td class="muted">·</td>';
     if (G.isHidden(D, viewer, i + 1, c.id)) return '<td class="lock">🔒</td>';
     const v = G.changeOf(D, c.id, i + 1);
-    const picked = highlightUnit && D?.picks?.[G.rk(i + 1)]?.[highlightUnit]?.company === c.id;
+    const picked = highlightUnit && G.holdingsAt(D, highlightUnit, i + 1)[c.id] > 0;
     return `<td class="d-${G.dir(v)} ${picked ? 'picked' : ''}">${showNums ? G.signed(v) : { up: '▲', down: '▼', flat: '—' }[G.dir(v)]}</td>`;
   }).join('')}<td><b>${G.isHidden(D, viewer, upTo, c.id) ? '?' : G.priceAt(D, c.id, upTo)}</b></td></tr>`).join('');
   return `<table class="t hist"><tr><th class="l">회사</th>${Array.from({ length: G.ROUNDS }, (_, i) => `<th>${i + 1}R</th>`).join('')}<th>주가</th></tr>${rows}</table>`;

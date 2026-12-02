@@ -86,14 +86,19 @@ function myCoinHTML(uid, upTo, label) {
     <div class="mycoin"><div>처음 코인<b>${sc.start}</b></div><div>변동<b class="d-${G.dir(sc.total)}">${G.signed(sc.total)}</b></div><div>지금 코인<b style="color:var(--gold)">${sc.coins}</b></div></div></div>`;
 }
 
-function buyHTML(uid, pick) {
-  if (!pick) return '<p class="muted small" style="text-align:center">회사를 누르면 몇 주 살지 정할 수 있습니다.</p>';
-  const r = st().round, c = G.companyOf(pick.company), price = G.priceAt(D, c.id, r - 1);
-  const max = G.maxShares(D, uid, r, c.id), q = Math.min(G.qtyOf(pick), max);
-  const coins = G.scoreOf(D, uid, r - 1).coins;
-  return `<div class="panel buy"><h3>${c.emoji} ${c.name} 몇 주 살까요?</h3>
-    <div class="stepper"><button class="btn big" data-q="${q - 1}" ${q <= 0 || !open() ? 'disabled' : ''}>−</button><b>${q}주</b><button class="btn big" data-q="${q + 1}" ${q >= max || !open() ? 'disabled' : ''}>+</button><button class="btn" data-q="${max}" ${!open() ? 'disabled' : ''}>최대 ${max}주</button></div>
-    <div class="buyline">${q}주 × ${price}코인 = <b>${q * price}코인</b> 사용 · 남는 코인 ${coins - q * price}</div></div>`;
+function buyHTML(uid) {
+  const r = st().round, h = G.holdingsAt(D, uid, r);
+  const coins = G.scoreOf(D, uid, r - 1).coins, cost = G.costOf(D, h, r), ok = open();
+  const cards = G.COMPANIES.map((c) => {
+    const q = h[c.id] || 0, price = G.priceAt(D, c.id, r - 1), max = G.maxShares(D, uid, r, c.id);
+    return `<div class="cbox buyc ${q ? 'mine' : ''}" style="--cc:${c.color}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="price">1주 <b>${price}</b>코인</span>
+      <div class="mini"><button class="btn" data-c="${c.id}" data-q="${q - 1}" ${q <= 0 || !ok ? 'disabled' : ''}>−</button><b>${q}주</b><button class="btn" data-c="${c.id}" data-q="${q + 1}" ${q >= max || !ok ? 'disabled' : ''}>+</button></div>
+      <button class="btn ghost small" data-c="${c.id}" data-q="${max}" ${!ok || q >= max ? 'disabled' : ''}>최대 ${max}주</button></div>`;
+  }).join('');
+  const lines = Object.entries(h).map(([c, q]) => `${G.companyOf(c).emoji} ${q}주 × ${G.priceAt(D, c, r - 1)}`).join(' + ');
+  return `<div class="cgrid">${cards}</div>
+    <div class="panel buy"><div class="buyline">${lines ? `${lines} = <b>${cost}코인</b> 사용` : '아직 산 주식이 없습니다'}</div>
+      <div class="mycoin" style="margin-top:6px"><div>가진 코인<b>${coins}</b></div><div>쓴 코인<b>${cost}</b></div><div>남는 코인<b style="color:var(--gold)">${coins - cost}</b></div></div></div>`;
 }
 
 function secretHTML(uid, team) {
@@ -126,28 +131,27 @@ function render() {
     main = `<div class="info big">곧 시작합니다</div>
       ${team ? `<div class="info">${unit?.name}: ${esc(unit?.members.join(', ') || '')}</div>` : ''}
       ${myCoinHTML(uid, 0, team ? '우리 모둠' : '내')}
-      <div class="info" style="text-align:left;line-height:1.8">🔎 <b>관찰</b> — 10라운드 동안 회사의 주가 그래프를 살펴봅니다<br>🧩 <b>추리</b> — 초성 힌트와 수학 힌트로 규칙을 찾습니다<br>💰 <b>투자</b> — 라운드마다 회사 1곳의 주식을 원하는 만큼(1주, 2주 …) 삽니다. 모든 회사는 1주 ${G.START_PRICE}코인에서 시작합니다<br>🔒 <b>시크릿</b> — 한 번, 그 라운드 발표 때 회사 1곳의 변동을 다른 ${team ? '모둠' : '친구'}에게 가립니다</div>`;
+      <div class="info" style="text-align:left;line-height:1.8">🔎 <b>관찰</b> — 10라운드 동안 회사의 주가 그래프를 살펴봅니다<br>🧩 <b>추리</b> — 초성 힌트와 수학 힌트로 규칙을 찾습니다<br>💰 <b>투자</b> — 라운드마다 가진 코인 안에서 여러 회사 주식을 원하는 만큼(1주, 2주 …) 삽니다. 모든 회사는 1주 ${G.START_PRICE}코인에서 시작합니다<br>🔒 <b>시크릿</b> — 한 번, 그 라운드 발표 때 회사 1곳의 변동을 다른 ${team ? '모둠' : '친구'}에게 가립니다</div>`;
   } else if (phase === 'hint') {
     main = `<div class="info big">🧩 초성 힌트를 해독합니다</div><p class="muted small" style="text-align:center">${team ? '모둠 친구와 함께' : '혼자서'} 각 회사의 규칙을 찾습니다. <span class="tag">${G.ver(D).label}</span></p>
       ${hintsHTML(D, !!st().decoded)}${S().math !== 'sheet' ? `<h3 style="margin-top:14px">🍎 사과농장 수학 힌트</h3>${mathHintHTML(S().math)}` : '<p class="muted small">🍎 사과농장 수학 문제는 활동지에 있습니다.</p>'}`;
   } else if (phase === 'choose') {
     const left = st().deadline ? (st().deadline - db.now()) / 1000 : null;
-    main = `<div class="info"><b>${st().round}라운드</b> — ${team ? '모둠이 의논해서' : ''} 회사 <b>1곳</b>을 고르고 몇 주 살지 정합니다.${team ? '<br><span class="muted small">모둠 안에서 누가 눌러도 모둠의 선택이 됩니다. 마감 전까지 바꿀 수 있습니다.</span>' : ''}
+    main = `<div class="info"><b>${st().round}라운드</b> — ${team ? '모둠이 의논해서' : ''} 가진 코인 안에서 <b>여러 회사</b>의 주식을 원하는 만큼 삽니다.${team ? '<br><span class="muted small">모둠 안에서 누가 눌러도 모둠의 주문이 됩니다. 마감 전까지 바꿀 수 있습니다.</span>' : ''}
       ${left !== null ? `<div class="timer ${left <= 10 ? 'warn' : ''}" id="s-timer" style="font-size:2.4rem;margin-top:6px">${fmtTime(left)}</div>` : ''}</div>
-      <div class="cgrid">${G.COMPANIES.map((c) => `<div class="cbox pick ${myPick?.company === c.id ? 'mine' : ''}" style="--cc:${c.color}" data-c="${c.id}"><span class="ce">${c.emoji}</span><span class="cn">${c.name}</span><span class="price">1주 <b>${G.priceAt(D, c.id, st().round - 1)}</b>코인</span>${myPick?.company === c.id ? `<span class="who">✅ ${G.qtyOf(myPick)}주${team ? ' · ' + esc(myPick.by || '') : ''}</span>` : ''}</div>`).join('')}</div>
-      ${buyHTML(uid, myPick)}
+      ${buyHTML(uid)}
       ${secretHTML(uid, team)}
       ${st().round > 1 ? `<h3>지금까지의 주가</h3>${chartSVG(D, uid, st().round - 1, nums)}` : ''}
       ${myCoinHTML(uid, st().round - 1, team ? '우리 모둠' : '내')}`;
   } else if (phase === 'reveal') {
     const r = st().round;
-    const c = myPick ? G.companyOf(myPick.company) : null;
-    const v = c ? G.changeOf(D, c.id, r) : null;
-    const q = G.qtyOf(myPick);
+    const h = G.holdingsAt(D, uid, r);
+    const sum = Object.entries(h).reduce((a, [c, q]) => a + G.changeOf(D, c, r) * q, 0);
     main = `<div class="info big">${r}라운드 결과</div>
-      ${c && q ? `<div class="panel" style="text-align:center"><div style="font-size:3rem">${c.emoji}</div><div style="font-weight:900;font-size:1.4rem">${who} 산 ${c.name} ${q}주</div>
-        <div>1주 ${G.priceAt(D, c.id, r - 1)}코인 → <b>${G.priceAt(D, c.id, r)}코인</b> (${G.signed(v)})</div>
-        <div class="dirbig d-${G.dir(v)}">${q}주 × ${G.signed(v)} = ${G.signed(q * v)} 코인</div><div class="muted small">산 주식은 바뀐 주가로 자동으로 팝니다 · 이 결과는 ${team ? '우리 모둠만' : '나만'} 봅니다</div></div>`
+      ${G.totalShares(h) ? `<div class="panel"><h3 style="text-align:center">${who} 산 주식</h3>
+        <table class="t"><tr><th class="l">회사</th><th>주식 수</th><th>1주 주가</th><th>번 코인</th></tr>
+        ${Object.entries(h).map(([cid, q]) => { const c = G.companyOf(cid), v = G.changeOf(D, cid, r); return `<tr><td class="l">${c.emoji} ${c.name}</td><td>${q}주</td><td>${G.priceAt(D, cid, r - 1)} → <b>${G.priceAt(D, cid, r)}</b> <span class="d-${G.dir(v)}">(${G.signed(v)})</span></td><td class="d-${G.dir(q * v)}"><b>${G.signed(q * v)}</b></td></tr>`; }).join('')}</table>
+        <div class="dirbig d-${G.dir(sum)}" style="text-align:center">합계 ${G.signed(sum)} 코인</div><div class="muted small" style="text-align:center">산 주식은 바뀐 주가로 자동으로 팝니다 · 이 결과는 ${team ? '우리 모둠만' : '나만'} 봅니다</div></div>`
         : `<div class="info">이번 라운드에는 회사를 고르지 않았습니다 (0코인)</div>`}
       ${myCoinHTML(uid, r, team ? '우리 모둠' : '내')}
       <h3>주가 그래프</h3>${chartSVG(D, uid, r, nums)}
@@ -173,20 +177,13 @@ function render() {
 
 function bind(uid) {
   const hb = $('#hint-btn'); if (hb) hb.onclick = () => { showHints = !showHints; render(); };
-  $$('.cbox.pick').forEach((b) => b.onclick = async () => {
-    if (st().phase !== 'choose' || !open()) return toast('지금은 고를 수 없습니다');
-    if (!uid) return toast('모둠이 정해지지 않았습니다');
-    const cur = D.picks?.[RK()]?.[uid];
-    const max = G.maxShares(D, uid, st().round, b.dataset.c);
-    const qty = Math.min(cur ? G.qtyOf(cur) || 1 : 1, max);
-    await db.set(`rooms/${room}/picks/${RK()}/${uid}`, { company: b.dataset.c, qty, by: D.players[me].name, ts: db.now() });
-  });
   $$('[data-q]').forEach((b) => b.onclick = async () => {
     if (st().phase !== 'choose' || !open()) return toast('지금은 살 수 없습니다');
-    const cur = D.picks?.[RK()]?.[uid]; if (!cur) return;
-    const max = G.maxShares(D, uid, st().round, cur.company);
+    if (!uid) return toast('모둠이 정해지지 않았습니다');
+    const cid = b.dataset.c, max = G.maxShares(D, uid, st().round, cid);
     const qty = Math.max(0, Math.min(max, Number(b.dataset.q)));
-    await db.update(`rooms/${room}/picks/${RK()}/${uid}`, { qty, by: D.players[me].name, ts: db.now() });
+    if (Number(b.dataset.q) > max) return toast('코인이 모자랍니다');
+    await db.update(`rooms/${room}/picks/${RK()}/${uid}`, { ['h/' + cid]: qty || null, by: D.players[me].name, ts: db.now() });
   });
   $$('[data-sec]').forEach((b) => b.onclick = async () => {
     if (st().phase !== 'choose' || !open()) return toast('지금은 시크릿을 쓸 수 없습니다');

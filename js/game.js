@@ -89,9 +89,23 @@ export const maxScore = (D) => Array.from({ length: ROUNDS }, (_, i) => Math.max
 export const START_PRICE = 12;
 // r라운드가 끝난 뒤의 주가 (r=0 이면 시작 주가)
 export function priceAt(D, cid, r) { let p = START_PRICE; for (let i = 1; i <= r; i++) p += changeOf(D, cid, i); return p; }
-export const qtyOf = (pick) => (pick ? Math.max(0, Number(pick.qty ?? 1)) : 0);
-// r라운드에 살 수 있는 최대 주식 수 = (r-1라운드까지의 코인) ÷ (r-1라운드 뒤 주가)
-export function maxShares(D, uid, r, cid) { const coins = scoreOf(D, uid, r - 1).coins; const p = priceAt(D, cid, r - 1); return p > 0 ? Math.max(0, Math.floor(coins / p)) : 0; }
+// 한 라운드의 보유 주식: picks/{r}/{uid} = { h: {회사id: 주식 수}, by, ts }  (예전 {company, qty} 형식도 읽음)
+export function holdingsOf(pick) {
+  if (!pick) return {};
+  if (pick.h) return Object.fromEntries(Object.entries(pick.h).filter(([, q]) => Number(q) > 0).map(([c, q]) => [c, Number(q)]));
+  return pick.company ? { [pick.company]: Math.max(0, Number(pick.qty ?? 1)) } : {};
+}
+export const holdingsAt = (D, uid, r) => holdingsOf(D?.picks?.[rk(r)]?.[uid]);
+export const totalShares = (h) => Object.values(h).reduce((a, b) => a + b, 0);
+// r라운드에 쓴 코인 (r-1라운드 뒤 주가로 삼)
+export const costOf = (D, h, r) => Object.entries(h).reduce((a, [c, q]) => a + q * priceAt(D, c, r - 1), 0);
+// 다른 회사에 쓴 코인을 빼고, 이 회사를 최대 몇 주까지 가질 수 있는지
+export function maxShares(D, uid, r, cid) {
+  const coins = scoreOf(D, uid, r - 1).coins;
+  const h = { ...holdingsAt(D, uid, r) }; delete h[cid];
+  const p = priceAt(D, cid, r - 1);
+  return p > 0 ? Math.max(0, Math.floor((coins - costOf(D, h, r)) / p)) : 0;
+}
 
 export const dir = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : 'flat');
 export const DIR_LABEL = { up: '▲ 오름', down: '▼ 내림', flat: '— 그대로' };
@@ -127,11 +141,10 @@ export function isHidden(D, viewer, r, cid) {
 export function scoreOf(D, uid, upTo = ROUNDS) {
   let up = 0, down = 0;
   for (let r = 1; r <= upTo; r++) {
-    const pk = D?.picks?.[rk(r)]?.[uid];
-    const c = pk?.company;
-    if (!c) continue;
-    const v = changeOf(D, c, r) * qtyOf(pk);
-    if (v > 0) up += v; else down += -v;
+    for (const [c, q] of Object.entries(holdingsAt(D, uid, r))) {
+      const v = changeOf(D, c, r) * q;
+      if (v > 0) up += v; else down += -v;
+    }
   }
   const start = D?.settings?.startCoins ?? 50;
   return { up, down, total: up - down, start, coins: start + up - down };

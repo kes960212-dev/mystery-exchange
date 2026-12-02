@@ -186,7 +186,7 @@ function renderLive() {
     const jc = $('#jcount'); if (jc) jc.textContent = `지금 ${ids.length} / ${s.studentCount}명`;
   }
   const picks = D.picks?.[R()] || {};
-  const cnt = $('#cnt'); if (cnt) cnt.textContent = `선택 완료 ${us.filter((u) => picks[u.id]).length} / ${us.length}${s.mode === 'team' ? '모둠' : '명'}`;
+  const cnt = $('#cnt'); if (cnt) cnt.textContent = `주식을 산 ${s.mode === 'team' ? '모둠' : '사람'} ${us.filter((u) => G.totalShares(G.holdingsOf(picks[u.id])) > 0).length} / ${us.length}${s.mode === 'team' ? '모둠' : '명'}`;
   const live = $('#live'); if (!live) return;
   const upTo = st.phase === 'final' ? G.ROUNDS : Math.max(0, (st.phase === 'reveal' ? st.round : st.round - 1));
   live.innerHTML = `<table class="t"><tr><th class="l">${s.mode === 'team' ? '모둠' : '이름'}</th>${Array.from({ length: G.ROUNDS }, (_, i) => `<th>${i + 1}R</th>`).join('')}<th>시크릿</th><th>변동</th><th>코인</th></tr>
@@ -195,10 +195,11 @@ function renderLive() {
       const sec = G.secretOf(D, u.id);
       const cells = Array.from({ length: G.ROUNDS }, (_, i) => {
         const p = D.picks?.[G.rk(i + 1)]?.[u.id];
-        if (!p) return '<td class="muted">·</td>';
-        const c = G.companyOf(p.company); const q = G.qtyOf(p); const v = G.changeOf(D, p.company, i + 1) * q;
+        const h = G.holdingsOf(p);
+        if (!G.totalShares(h)) return '<td class="muted">·</td>';
+        const v = Object.entries(h).reduce((a, [c, q]) => a + G.changeOf(D, c, i + 1) * q, 0);
         const shown = i + 1 < st.round || st.phase !== 'choose';
-        return `<td title="${esc(p.by || '')}">${c.emoji} ${q}주<br><span class="small d-${G.dir(v)}">${shown ? G.signed(v) : ''}</span></td>`;
+        return `<td title="${esc(p.by || '')}" class="small">${Object.entries(h).map(([c, q]) => `${G.companyOf(c).emoji}${q}`).join(' ')}<br><span class="d-${G.dir(v)}">${shown ? G.signed(v) : ''}</span></td>`;
       }).join('');
       return `<tr><td class="l"><b>${esc(u.name)}</b>${s.mode === 'team' ? `<br><span class="muted small">${esc(u.members.join(', '))}</span>` : ''}</td>${cells}<td>${sec ? `${sec.round}R ${G.companyOf(sec.company)?.emoji}` : '-'}</td><td class="d-${G.dir(sc.total)}">${G.signed(sc.total)}</td><td><b>${sc.coins}</b></td></tr>`;
     }).join('')}</table><p class="muted small">코인 = 처음 코인 + (산 주식 수 × 주가 변동)의 합 (${upTo}라운드까지). 학생은 자기 ${s.mode === 'team' ? '모둠' : ''} 코인만 봅니다.</p>`;
