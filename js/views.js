@@ -12,6 +12,14 @@ export function hintsHTML(D, decoded = false) {
   return `<div class="hints">${G.COMPANIES.map((c) => `<div class="hrow"><div class="hname" style="--cc:${c.color}">${c.emoji} ${c.name}</div><div class="htext ${decoded ? '' : 'cho'}">${esc(decoded ? h[c.id] : G.cho(h[c.id]))}</div></div>`).join('')}</div>`;
 }
 
+// 초성 정답 맞추어 보기 — 앞에서부터 n개 회사의 정답을 공개
+export function answersHTML(D, n = 0) {
+  const h = G.ver(D).hints;
+  return `<div class="answers">${G.COMPANIES.map((c, i) => `<div class="arow ${i < n ? 'open' : ''}" style="--cc:${c.color}">
+    <div class="hname">${c.emoji} ${c.name}</div>
+    <div><div class="acho">${esc(G.cho(h[c.id]))}</div><div class="atext">${i < n ? esc(h[c.id]) : '❔ 정답을 기다립니다'}</div></div></div>`).join('')}</div>`;
+}
+
 // 주가 꺾은선 그래프 — 모든 회사가 시작 주가 BASE에서 출발. 세로축 0~60 고정(라운드마다 눈금이 바뀌지 않게)
 // 시작 주가 100. 세로축은 버전의 10라운드 전체 범위로 게임 내내 고정(라운드마다 눈금이 바뀌지 않게)
 export const BASE = G.START_PRICE;

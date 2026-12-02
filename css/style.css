@@ -338,3 +338,11 @@ details.adv{margin-top:12px}details.adv summary{cursor:pointer;color:var(--muted
 .cbox .mini .btn{font-size:1.5rem;min-width:46px;padding:4px 0}
 .cbox .mini b{font-size:1.5rem;min-width:52px;text-align:center}
 .cbox .btn.small{font-size:.85rem;padding:3px 8px}
+.answers{display:grid;gap:10px}
+.arow{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:14px;align-items:center;padding:12px 16px;border-radius:14px;border:2px solid color-mix(in srgb,var(--cc) 55%,transparent);background:rgba(255,255,255,.03)}
+.arow .hname{font-weight:900;font-size:clamp(1.05rem,1.8vw,1.6rem);color:var(--cc)}
+.arow .acho{color:#b9b4c9;letter-spacing:2px;font-size:clamp(.9rem,1.3vw,1.2rem)}
+.arow .atext{font-size:clamp(1.05rem,1.9vw,1.7rem);font-weight:800;margin-top:4px;color:#8c87a0}
+.arow.open{background:color-mix(in srgb,var(--cc) 14%,transparent)}
+.arow.open .atext{color:#fff;animation:pop .45s ease}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}

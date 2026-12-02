@@ -1,7 +1,7 @@
 import { db, LOCAL_MODE } from './db.js';
 import * as G from './game.js';
 import { $, $$, esc, toast, fmtTime, localBanner, roomFromURL } from './ui.js';
-import { hintsHTML, mathHintHTML, historyHTML, chartSVG } from './views.js';
+import { hintsHTML, mathHintHTML, historyHTML, chartSVG, answersHTML } from './views.js';
 
 localBanner(LOCAL_MODE);
 const app = $('#app');
@@ -163,7 +163,8 @@ function render() {
       ? `<div class="info big">🏆 ${team ? unit?.name : '나'} ${mine?.rank}위 · ${mine?.coins}코인</div>
         <div class="info">처음 ${mine?.start} + 번 코인 ${mine?.up} − 잃은 코인 ${mine?.down} = <b>${mine?.coins}</b></div>`
       : `<div class="info big">10라운드 끝! 시크릿까지 모두 공개합니다</div>${myCoinHTML(uid, G.ROUNDS, team ? '우리 모둠' : '내')}`;
-    main += `<h3>주가 그래프</h3>${chartSVG(D, uid, G.ROUNDS, true)}<h3>전체 변동표</h3>${historyHTML(D, G.ROUNDS, true, uid, uid)}<h3 style="margin-top:12px">초성 힌트 해독</h3>${hintsHTML(D, true)}`;
+    if ((st().step || 0) >= 2) main = `<div class="info big">🧩 초성 정답 맞추어 보기 · ${Math.min(st().ans || 0, 6)} / 6</div><p class="muted small" style="text-align:center">활동지에 적은 해독 문장과 맞추어 봅니다</p>${answersHTML(D, st().ans || 0)}` + main.replace('info big', 'info');
+    main += `<h3>주가 그래프</h3>${chartSVG(D, uid, G.ROUNDS, true)}<h3>전체 변동표</h3>${historyHTML(D, G.ROUNDS, true, uid, uid)}`;
   }
 
   const canHint = ['choose', 'reveal'].includes(phase);

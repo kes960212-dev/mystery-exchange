@@ -1,7 +1,7 @@
 import { db, LOCAL_MODE } from './db.js';
 import * as G from './game.js';
 import { $, esc, fmtTime, localBanner, roomFromURL, toast, studentURL, qrSVG } from './ui.js';
-import { hintsHTML, mathHintHTML, historyHTML, chartSVG } from './views.js';
+import { hintsHTML, mathHintHTML, historyHTML, chartSVG, answersHTML } from './views.js';
 
 localBanner(LOCAL_MODE);
 const app = $('#app');
@@ -71,6 +71,8 @@ function render() {
       body = `${big('10라운드 끝! 시크릿까지 모두 공개합니다')}<div style="width:min(100%,1100px);margin:0 auto">${chartSVG(D, null, G.ROUNDS, true)}</div>${historyHTML(D, G.ROUNDS, true)}
         ${used ? `<div class="joined-names" style="justify-content:center;margin-top:8px">🔒 ${used}</div>` : ''}
         <p class="muted" style="text-align:center;font-size:clamp(1rem,1.6vw,1.4rem)">번 코인 = 산 주식 수 × 주가 변동 · 모든 회사는 1주 ${G.START_PRICE}코인에서 시작했습니다</p>`;
+    } else if (st().step >= 2) {
+      body = `${big(`🧩 초성 정답 맞추어 보기 <span class="muted">${Math.min(st().ans || 0, 6)} / 6</span>`)}<div style="width:min(100%,1300px);margin:0 auto">${answersHTML(D, st().ans || 0)}</div>`;
     } else {
       const rk = G.ranking(D);
       body = `${big('🏆 최종 순위')}

@@ -103,7 +103,7 @@ function render() {
   const st = ST();
   const s0 = S();
   $('#open-sheet').href = `sheet.html?v=${s0.version || 'easy'}&g=${s0.math || '6'}&m=${s0.mode || 'team'}&s=${s0.startCoins ?? 50}`;
-  const key = `${st.phase}|${st.round}|${st.step || 0}|${st.decoded ? 1 : 0}`;
+  const key = `${st.phase}|${st.round}|${st.step || 0}|${st.decoded ? 1 : 0}|${st.ans || 0}`;
   if (key !== lastKey) { lastKey = key; renderStructure(); }
   renderLive();
 }
@@ -134,7 +134,10 @@ function renderStructure() {
     ctrl = `<p>${rt} 대시보드에 회사별 변동 코인·새 주가와 주가 그래프가 발표되었습니다.${hid ? `<br>🔒 이번 라운드 시크릿: ${hid}` : ''}</p>
       <div class="ctrl">${last ? '<button class="btn primary big" id="final">🏆 10라운드 끝 · 결과 확인</button>' : `<button class="btn primary big" id="start-round">${st.round + 1}라운드 · 회사 고르기</button>`}</div>`;
   } else if (st.phase === 'final') {
-    ctrl = `<h2>🏆 결과 확인</h2><div class="ctrl" style="margin-bottom:10px">${(st.step || 0) === 0 ? '<button class="btn gold big" id="step">▶ 순위 발표</button>' : '<button class="btn ghost" id="step-back">◀ 변동표 화면으로</button>'}</div>`;
+    const sp = st.step || 0, an = st.ans || 0;
+    ctrl = `<h2>🏆 결과 확인</h2><div class="ctrl" style="margin-bottom:10px">${sp === 0 ? '<button class="btn gold big" id="step">▶ 순위 발표</button>'
+      : sp === 1 ? '<button class="btn ghost" id="step-back">◀ 변동표 화면으로</button><button class="btn gold big" id="go-ans">▶ 초성 정답 맞추어 보기</button>'
+      : `<button class="btn ghost" id="ans-back">◀ 순위 화면으로</button>${an < 6 ? `<button class="btn gold big" id="ans-next">▶ 다음 정답 (${an + 1} / 6 ${G.COMPANIES[an].emoji} ${G.COMPANIES[an].name})</button><button class="btn" id="ans-all">한꺼번에 모두 공개</button>` : '<span class="tag gold">6개 정답을 모두 공개했습니다</span>'}`}</div>`;
   }
   const decodeBtn = ['hint', 'choose', 'reveal'].includes(st.phase) ? `<button class="btn ${st.decoded ? 'gold' : 'ghost'}" id="decode">${st.decoded ? '해독문 숨기기' : '초성 해독문 대시보드에 공개'}</button>` : '';
   const bar = `<div class="phase-bar">${PHASES.map(([k, l]) => `<span class="tag ${k === st.phase ? 'now' : ''}">${l}</span>`).join('')}</div>`;
@@ -162,6 +165,10 @@ function bind() {
   on('final', () => db.update(`rooms/${room}/state`, { phase: 'final', step: 0, deadline: null }));
   on('step', () => db.update(`rooms/${room}/state`, { step: 1 }));
   on('step-back', () => db.update(`rooms/${room}/state`, { step: 0 }));
+  on('go-ans', () => db.update(`rooms/${room}/state`, { step: 2, ans: 0 }));
+  on('ans-back', () => db.update(`rooms/${room}/state`, { step: 1 }));
+  on('ans-next', () => db.update(`rooms/${room}/state`, { ans: Math.min(6, (ST().ans || 0) + 1) }));
+  on('ans-all', () => db.update(`rooms/${room}/state`, { ans: 6 }));
   on('decode', () => db.update(`rooms/${room}/state`, { decoded: !ST().decoded }));
   on('reset-game', async () => { if (confirm('처음부터 다시 할까요? 선택·점수가 모두 지워집니다.')) await db.update(`rooms/${room}`, { picks: null, ests: null, secrets: null, state: { phase: 'lobby', round: 0 } }); });
 }
