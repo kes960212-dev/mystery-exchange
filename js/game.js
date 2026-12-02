@@ -1,4 +1,4 @@
-// 미스터리 거래소 — 데이터와 규칙 (에듀킹쌤 학습지·PPT 기준)
+// 미스터리 거래소 — 데이터와 규칙
 export const rk = (r) => 'r' + r;
 export const ROUNDS = 10;
 
@@ -12,27 +12,78 @@ export const COMPANIES = [
 ];
 export const companyOf = (id) => COMPANIES.find((c) => c.id === id);
 
-// 라운드별 변동 코인 (교사용 정답표)
-export const CHANGES = {
-  cat:       [+2, -1, +2, -1, +2, -1, +2, -1, +2, -1],
-  butterfly: [+3, +3, +3, 0, 0, 0, 0, 0, 0, 0],
-  bakery:    [-1, -1, -1, -1, -1, +15, 0, 0, 0, 0],
-  magic:     [+2, +2, +2, +2, +2, -2, -2, -2, -2, -2],
-  theater:   [-1, +2, -3, +4, -5, +6, -7, +8, -9, +10],
-  apple:     [0, 0, +16, 0, 0, 0, 0, 0, 0, +16],
-};
-export const changeOf = (cid, round) => (CHANGES[cid] || [])[round - 1] ?? 0;
-export const MAX_SCORE = Array.from({ length: ROUNDS }, (_, i) => Math.max(...COMPANIES.map((c) => CHANGES[c.id][i]))).reduce((a, b) => a + b, 0);
+// 한글 문장 → 초성 (한글이 아닌 글자는 그대로)
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+export function cho(text) {
+  return [...String(text)].map((ch) => {
+    const c = ch.charCodeAt(0);
+    return c >= 0xac00 && c <= 0xd7a3 ? CHO[Math.floor((c - 0xac00) / 588)] : ch;
+  }).join('');
+}
 
-// 초성 힌트와 해독문
-export const HINTS = {
-  cat: { cho: 'ㅇ ㄹㅇㄷㅇ ㅇㅋㅇ ㅇㄹㄷ. ㄷㅇ ㄹㅇㄷㅂㅌㄴ ‘ㅇ ㅋㅇ ㄴㄹㄱ ㅇ ㅋㅇ ㅇㄹㄱ’ㄱ ㅂㅂㄷㄷ.', text: '일 라운드에 이 코인 오른다. 다음 라운드부터는 ‘일 코인 내리고 이 코인 오르고’가 반복된다.' },
-  butterfly: { cho: 'ㅇ ㄹㅇㄷㅂㅌ ㅅ ㄹㅇㄷㄲㅈㄴ ㅅ ㅋㅇㅆ ㅇㄹㄷㄱ, ㅅ ㄹㅇㄷㅂㅌㄴ ㅂㅎㄱ ㅇㄷ.', text: '일 라운드부터 삼 라운드까지는 삼 코인씩 오르다가, 사 라운드부터는 변화가 없다.' },
-  bakery: { cho: 'ㅇ ㄹㅇㄷㅂㅌ ㅇ ㄹㅇㄷㄲㅈㄴ ㅁㅂ ㅇ ㅋㅇㅆ ㄴㄹㄷㄱ, ㅇ ㄹㅇㄷㅇ ㅅㅇ ㅋㅇㅁㅋ ㅅㅅㅎㄷ.', text: '일 라운드부터 오 라운드까지는 매번 일 코인씩 내리다가, 육 라운드에 십오 코인만큼 상승한다.' },
-  magic: { cho: 'ㅇ ㅋㅇㅆ ㅇㄹ ㄷ, ㅇㄹ ㅁㅋ ㄴㄹㄱㄴ ㅅ ㅁㅇㅇㄷ.', text: '이 코인씩 오른 뒤, 오른 만큼 내려가는 산 모양을 그린다.' },
-  theater: { cho: 'ㅉㅅ ㄹㅇㄷㅇㄴ ㄱ ㄹㅇㄷ ㅅㅈㅁㅋ ㅇㄹㄱ, ㅎㅅ ㄹㅇㄷㅇㄴ ㄱ ㅅㅈㅁㅋ ㄴㄹㄷ.', text: '짝수 라운드에는 그 라운드 숫자만큼 오르고, 홀수 라운드에는 그 숫자만큼 내린다.' },
-  apple: { cho: 'ㅅㅎ ㅁㅈㅇ ㄷㄱ ㄱㅇ ㄹㅇㄷㅇ ㅍㄷㅎㄷ.', text: '수학 문제의 답과 같은 라운드에 폭등한다.' },
+// 버전(난이도)별 변동표와 힌트 해독문. 사과농장은 수학 문제 답(3, 10) 라운드에 폭등
+export const VERSIONS = {
+  easy: {
+    label: '쉬움 (원본)', desc: '회사마다 규칙이 따로 있습니다',
+    changes: {
+      cat: [+2, -1, +2, -1, +2, -1, +2, -1, +2, -1],
+      butterfly: [+3, +3, +3, 0, 0, 0, 0, 0, 0, 0],
+      bakery: [-1, -1, -1, -1, -1, +15, 0, 0, 0, 0],
+      magic: [+2, +2, +2, +2, +2, -2, -2, -2, -2, -2],
+      theater: [-1, +2, -3, +4, -5, +6, -7, +8, -9, +10],
+      apple: [0, 0, +16, 0, 0, 0, 0, 0, 0, +16],
+    },
+    hints: {
+      cat: '일 라운드에 이 코인 오른다. 다음 라운드부터는 ‘일 코인 내리고 이 코인 오르고’가 반복된다.',
+      butterfly: '일 라운드부터 삼 라운드까지는 삼 코인씩 오르다가, 사 라운드부터는 변화가 없다.',
+      bakery: '일 라운드부터 오 라운드까지는 매번 일 코인씩 내리다가, 육 라운드에 십오 코인만큼 상승한다.',
+      magic: '이 코인씩 오른 뒤, 오른 만큼 내려가는 산 모양을 그린다.',
+      theater: '짝수 라운드에는 그 라운드 숫자만큼 오르고, 홀수 라운드에는 그 숫자만큼 내린다.',
+      apple: '수학 문제의 답과 같은 라운드에 폭등한다.',
+    },
+  },
+  normal: {
+    label: '보통', desc: '라운드 숫자·배수·홀짝을 따져야 합니다',
+    changes: {
+      cat: [+3, -2, +3, -2, +3, -2, +3, -2, +3, -2],
+      butterfly: [+1, +2, +3, +4, -3, -3, -3, -3, -3, -3],
+      bakery: [-1, -1, +6, -1, -1, +6, -1, -1, +6, -1],
+      magic: [0, 0, 0, 0, 0, 0, +4, +4, +4, +4],
+      theater: [-4, -3, -2, -1, 0, +1, +2, +3, +4, +5],
+      apple: [0, 0, +15, 0, 0, 0, 0, 0, 0, +15],
+    },
+    hints: {
+      cat: '홀수 라운드에는 삼 코인 오르고, 짝수 라운드에는 이 코인 내린다.',
+      butterfly: '라운드 숫자만큼 오르다가, 오 라운드부터는 매번 삼 코인씩 내린다.',
+      bakery: '삼의 배수 라운드에는 육 코인 오르고, 나머지 라운드에는 일 코인씩 내린다.',
+      magic: '육 라운드까지는 변화가 없고, 칠 라운드부터 매번 사 코인씩 오른다.',
+      theater: '라운드 숫자에서 오를 뺀 만큼 변한다.',
+      apple: '수학 문제의 답과 같은 라운드에 십오 코인 폭등하고, 나머지 라운드에는 변화가 없다.',
+    },
+  },
+  hard: {
+    label: '어려움', desc: '회사끼리 서로 영향을 줍니다',
+    changes: {
+      cat: [+2, -1, +2, -1, +2, -1, +2, -1, +2, -1],
+      butterfly: [-2, +1, -2, +1, -2, +1, -2, +1, -2, +1],
+      bakery: [0, -1, +2, -3, +4, -5, +6, -7, +8, -9],
+      magic: [-2, 0, 0, -2, +2, -4, +4, -6, +6, -8],
+      theater: [-1, +2, -3, +4, -5, +6, -7, +8, -9, +10],
+      apple: [0, 0, +7, 0, 0, 0, 0, 0, 0, +15],
+    },
+    hints: {
+      cat: '홀수 라운드에는 이 코인 오르고, 짝수 라운드에는 일 코인 내린다.',
+      butterfly: '고양이카페와 반대로 움직인다. 고양이카페가 오르면 그만큼 내리고, 내리면 그만큼 오른다.',
+      bakery: '바로 앞 라운드에 별빛극장이 변한 만큼 이번 라운드에 변한다. 일 라운드에는 변화가 없다.',
+      magic: '나비정원과 달빛빵집의 변동을 더한 만큼 변한다.',
+      theater: '짝수 라운드에는 그 라운드 숫자만큼 오르고, 홀수 라운드에는 그 숫자만큼 내린다.',
+      apple: '수학 문제의 답과 같은 라운드에는 다른 회사 중 가장 많이 오른 회사보다 오 코인 더 오르고, 나머지 라운드에는 변화가 없다.',
+    },
+  },
 };
+export const ver = (D) => VERSIONS[D?.settings?.version] || VERSIONS.easy;
+export const changeOf = (D, cid, round) => (ver(D).changes[cid] || [])[round - 1] ?? 0;
+export const maxScore = (D) => Array.from({ length: ROUNDS }, (_, i) => Math.max(...COMPANIES.map((c) => ver(D).changes[c.id][i]))).reduce((a, b) => a + b, 0);
 
 export const dir = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : 'flat');
 export const DIR_LABEL = { up: '▲ 오름', down: '▼ 내림', flat: '— 그대로' };
@@ -53,19 +104,27 @@ export function units(D) {
   return out;
 }
 export const unitOf = (D, pid) => (D?.settings?.mode === 'solo' ? pid : D?.players?.[pid]?.team);
-
 export function teamsFor(n) { return Math.max(2, Math.min(8, Math.round(n / 4))); }
 
-// 점수: 고른 회사의 변동 코인 합 (오른 코인 합 − 내린 코인 합)
+// 시크릿: 단위마다 1번. secrets/{uid} = {round, company}
+export const secretOf = (D, uid) => D?.secrets?.[uid] || null;
+// viewer(단위 id, 없으면 공개 화면)에게 이 회사·라운드의 변동이 가려지는지
+export function isHidden(D, viewer, r, cid) {
+  if (viewer === '*' || D?.state?.phase === 'final') return false;
+  return Object.entries(D?.secrets || {}).some(([uid, s]) => uid !== viewer && s?.round === r && s?.company === cid);
+}
+
+// 코인: 처음 코인 + 고른 회사의 변동 코인 합
 export function scoreOf(D, uid, upTo = ROUNDS) {
   let up = 0, down = 0;
   for (let r = 1; r <= upTo; r++) {
     const c = D?.picks?.[rk(r)]?.[uid]?.company;
     if (!c) continue;
-    const v = changeOf(c, r);
+    const v = changeOf(D, c, r);
     if (v > 0) up += v; else down += -v;
   }
-  return { up, down, total: up - down };
+  const start = D?.settings?.startCoins ?? 50;
+  return { up, down, total: up - down, start, coins: start + up - down };
 }
 export function ranking(D, upTo = ROUNDS) {
   const arr = units(D).map((u) => ({ ...u, ...scoreOf(D, u.id, upTo) }));

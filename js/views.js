@@ -7,8 +7,50 @@ export function companyChip(c, extra = '') {
   return `<span class="cchip" style="--cc:${c.color}">${c.emoji} ${esc(c.name)}${extra}</span>`;
 }
 
-export function hintsHTML(decoded = false) {
-  return `<div class="hints">${G.COMPANIES.map((c) => `<div class="hrow"><div class="hname" style="--cc:${c.color}">${c.emoji} ${c.name}</div><div class="htext ${decoded ? '' : 'cho'}">${esc(decoded ? G.HINTS[c.id].text : G.HINTS[c.id].cho)}</div></div>`).join('')}</div>`;
+export function hintsHTML(D, decoded = false) {
+  const h = G.ver(D).hints;
+  return `<div class="hints">${G.COMPANIES.map((c) => `<div class="hrow"><div class="hname" style="--cc:${c.color}">${c.emoji} ${c.name}</div><div class="htext ${decoded ? '' : 'cho'}">${esc(decoded ? h[c.id] : G.cho(h[c.id]))}</div></div>`).join('')}</div>`;
+}
+
+// 주가 꺾은선 그래프 — 모든 회사가 시작 주가 BASE에서 출발. 세로축 0~60 고정(라운드마다 눈금이 바뀌지 않게)
+// 시작 주가 100. 세로축은 버전의 10라운드 전체 범위로 게임 내내 고정(라운드마다 눈금이 바뀌지 않게)
+export const BASE = 100;
+export function axisOf(D) {
+  let lo = 0, hi = 0;
+  for (const c of G.COMPANIES) { let s = 0; for (let r = 1; r <= G.ROUNDS; r++) { s += G.changeOf(D, c.id, r); lo = Math.min(lo, s); hi = Math.max(hi, s); } }
+  return { min: BASE + Math.floor(lo / 5) * 5 - 5, max: BASE + Math.ceil(hi / 5) * 5 + 5 };
+}
+export function chartSVG(D, viewer, upTo, showNums = true) {
+  const W = 900, H = 420, L = 54, Rm = 120, T = 18, B = 44;
+  const { min: YMIN, max: YMAX } = axisOf(D);
+  const x = (r) => L + (r / G.ROUNDS) * (W - L - Rm);
+  const y = (v) => T + (1 - (Math.max(YMIN, Math.min(YMAX, v)) - YMIN) / (YMAX - YMIN)) * (H - T - B);
+  let g = '';
+  for (let v = YMIN; v <= YMAX; v += 5) g += `<line x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,${v === BASE ? .45 : v % 10 ? .06 : .14})" ${v === BASE ? 'stroke-dasharray="6 5"' : ''}/>${showNums ? `<text x="${L - 10}" y="${y(v) + 5}" text-anchor="end" class="ax">${v}</text>` : ''}`;
+  if (!showNums) g += `<text x="${L - 8}" y="${y(BASE) + 5}" text-anchor="end" class="ax">시작</text>`;
+  for (let r = 0; r <= G.ROUNDS; r++) g += `<text x="${x(r)}" y="${H - 16}" text-anchor="middle" class="ax">${r === 0 ? '시작' : r + 'R'}</text>`;
+  const ends = [];
+  let lines = '';
+  G.COMPANIES.forEach((c) => {
+    let v = BASE, pts = [[x(0), y(v)]], segs = '', locks = '', dashed = false;
+    for (let r = 1; r <= upTo; r++) {
+      const hid = G.isHidden(D, viewer, r, c.id);
+      const nv = hid ? v : v + G.changeOf(D, c.id, r);
+      const a = pts[pts.length - 1], b = [x(r), y(nv)];
+      if (hid) { locks += `<text x="${b[0]}" y="${b[1] - 10}" text-anchor="middle" font-size="20">🔒</text>`; dashed = true; }
+      segs += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c.color}" stroke-width="4" stroke-linecap="round" ${hid || dashed ? 'stroke-dasharray="7 7"' : ''}/>`;
+      pts.push(b); v = nv;
+    }
+    const dots = pts.map(([px, py]) => `<circle cx="${px}" cy="${py}" r="4.5" fill="${c.color}"/>`).join('');
+    lines += `<g>${segs}${dots}${locks}</g>`;
+    ends.push({ c, py: pts[pts.length - 1][1], px: pts[pts.length - 1][0], v, dashed });
+  });
+  // 끝 이름표가 겹치지 않게 세로로 벌리기
+  ends.sort((a, b) => a.py - b.py);
+  for (let i = 1; i < ends.length; i++) if (ends[i].py - ends[i - 1].py < 22) ends[i].ly = (ends[i - 1].ly ?? ends[i - 1].py) + 22;
+  const labels = ends.map((e) => { const ly = Math.max(e.ly ?? e.py, ends[0].py); return `<text x="${e.px + 12}" y="${ly + 6}" class="lb" fill="${e.c.color}">${e.c.emoji} ${showNums ? (e.dashed ? '?' : e.v) : ''}</text>`; }).join('');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="회사별 주가 꺾은선 그래프">${g}${lines}${labels}</svg>
+    <div class="legend">${G.COMPANIES.map((c) => `<span><i style="background:${c.color}"></i>${c.emoji} ${c.name}</span>`).join('')}<span class="muted">🔒 = 시크릿 (점선은 가려진 변동을 뺀 값)</span></div></div>`;
 }
 
 // 사과농장 수학 힌트 — 학년별 2문제, 답은 모두 3과 10 (사과농장이 폭등하는 라운드)
@@ -47,11 +89,12 @@ export function mathHintHTML(grade = '4') {
 }
 
 // 라운드 기록표: showNums=false 면 오름/내림만
-export function historyHTML(D, upTo, showNums = false, highlightUnit = null) {
+export function historyHTML(D, upTo, showNums = false, highlightUnit = null, viewer = null) {
   if (!upTo) return '';
   const rows = G.COMPANIES.map((c) => `<tr><td class="l">${c.emoji} ${c.name}</td>${Array.from({ length: G.ROUNDS }, (_, i) => {
     if (i + 1 > upTo) return '<td class="muted">·</td>';
-    const v = G.changeOf(c.id, i + 1);
+    if (G.isHidden(D, viewer, i + 1, c.id)) return '<td class="lock">🔒</td>';
+    const v = G.changeOf(D, c.id, i + 1);
     const picked = highlightUnit && D?.picks?.[G.rk(i + 1)]?.[highlightUnit]?.company === c.id;
     return `<td class="d-${G.dir(v)} ${picked ? 'picked' : ''}">${showNums ? G.signed(v) : { up: '▲', down: '▼', flat: '—' }[G.dir(v)]}</td>`;
   }).join('')}</tr>`).join('');

@@ -2,7 +2,7 @@ import { db, LOCAL_MODE } from './db.js';
 import { TEACHER_PIN } from './firebase-config.js';
 import * as G from './game.js';
 import { $, $$, esc, toast, withParams, fmtTime, localBanner, pinGate, roomFromURL, studentURL, qrSVG } from './ui.js';
-import { PHASES, historyHTML } from './views.js';
+import { PHASES, historyHTML, chartSVG } from './views.js';
 
 localBanner(LOCAL_MODE);
 await pinGate(TEACHER_PIN);
@@ -16,6 +16,7 @@ app.innerHTML = `<div class="wrap">
     <h1 class="title-logo grow" style="margin:0">미스터리 <span>거래소</span> · 교사</h1>
     <span id="roomtag" class="tag gold"></span>
     <a class="btn" id="open-board" target="_blank">🖥️ 진행용 대시보드</a>
+    <a class="btn" id="open-sheet" target="_blank">🖨️ 활동지</a>
     <button class="btn ghost" id="change-room">방 바꾸기</button>
   </div>
   <p class="muted small">⚠️ 이 화면에는 변동 코인 정답이 보입니다. TV에는 진행용 대시보드만 띄웁니다.</p>
@@ -31,6 +32,7 @@ function boot() {
   $('#roomtag').textContent = room ? `방 코드 ${room}` : '';
   $('#open-board').style.display = room ? '' : 'none';
   if (room) $('#open-board').href = withParams('board.html', room);
+  $('#open-sheet').style.display = room ? '' : 'none';
   if (!room) {
     $('#main').innerHTML = '';
     $('#room-panel').innerHTML = `
@@ -39,12 +41,14 @@ function boot() {
           <label class="f">학생 수<input type="number" id="c-n" min="2" max="40" value="23"></label>
           <label class="f">진행 방식<select id="c-mode"><option value="team" selected>모둠전 (추천)</option><option value="solo">개인전</option></select></label>
           <label class="f">모둠 수<input type="number" id="c-teams" min="2" max="8" value="${G.teamsFor(23)}"></label>
-          <label class="f">선생님 발표<select id="c-reveal"><option value="dir" selected>오름·내림만 (코인 수는 힌트로)</option><option value="num">코인 수까지 공개</option></select></label>
+          <label class="f">난이도 (힌트 버전)<select id="c-ver">${Object.entries(G.VERSIONS).map(([k, v]) => `<option value="${k}" ${k === 'normal' ? 'selected' : ''}>${v.label} — ${v.desc}</option>`).join('')}</select></label>
+          <label class="f">처음 코인<input type="number" id="c-start" min="10" max="200" step="5" value="50"></label>
+          <label class="f">대시보드 발표<select id="c-reveal"><option value="dir" selected>오름·내림 + 눈금 없는 그래프 (코인 수는 힌트로)</option><option value="num">변동 코인 수와 눈금까지 공개</option></select></label>
           <label class="f">사과농장 수학 힌트<select id="c-math"><option value="4">4학년 문제</option><option value="5">5학년 문제</option><option value="6" selected>6학년 문제</option><option value="sheet">학습지 문제 사용 (앱에 안 보임)</option></select></label>
           <label class="f">회사 고르기 시간(초, 0=무제한)<input type="number" id="c-sec" min="0" max="600" step="10" value="60"></label>
         </div>
         <p class="muted small" id="c-note"></p>
-        <div class="row" style="margin-top:12px"><button class="btn primary big" id="new-room">방 만들기</button></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary big" id="new-room">방 만들기</button><a class="btn" id="sheet-link" target="_blank">🖨️ 활동지 열기</a></div>
       </div>
       <div class="panel"><h2>만든 방 다시 열기</h2><div class="row">
         <input id="code-in" placeholder="방 코드" maxlength="6" style="width:140px;text-transform:uppercase"><button class="btn" id="open-room">열기</button></div></div>`;
@@ -54,7 +58,9 @@ function boot() {
       $('#c-teams').disabled = $('#c-mode').value !== 'team';
     };
     $('#c-n').oninput = () => { $('#c-teams').value = G.teamsFor(Number($('#c-n').value) || 23); note(); };
-    $('#c-teams').oninput = note; $('#c-mode').onchange = note; note();
+    const sl = () => { $('#sheet-link').href = `sheet.html?v=${$('#c-ver').value}&g=${$('#c-math').value}&m=${$('#c-mode').value}&s=${$('#c-start').value}`; };
+    $('#c-teams').oninput = note; $('#c-mode').onchange = () => { note(); sl(); }; note();
+    ['#c-ver', '#c-math', '#c-start'].forEach((q) => { $(q).oninput = sl; $(q).onchange = sl; }); sl();
     $('#new-room').onclick = () => guard(createRoom);
     $('#open-room').onclick = async () => {
       const c = $('#code-in').value.trim().toUpperCase(); if (!c) return;
@@ -73,6 +79,8 @@ async function createRoom() {
     mode: $('#c-mode').value,
     teams: Math.max(2, Math.min(8, Number($('#c-teams').value) || 2)),
     reveal: $('#c-reveal').value,
+    version: $('#c-ver').value,
+    startCoins: Math.max(10, Math.min(200, Number($('#c-start').value) || 50)),
     math: $('#c-math').value,
     chooseSeconds: Math.max(0, Number($('#c-sec').value) || 0),
   };
@@ -94,6 +102,8 @@ async function guard(fn) {
 function render() {
   if (!D) { $('#main').innerHTML = '<div class="panel">방을 불러오는 중입니다…</div>'; return; }
   const st = ST();
+  const s0 = S();
+  $('#open-sheet').href = `sheet.html?v=${s0.version || 'easy'}&g=${s0.math || '6'}&m=${s0.mode || 'team'}&s=${s0.startCoins ?? 50}`;
   const key = `${st.phase}|${st.round}|${st.step || 0}|${st.decoded ? 1 : 0}`;
   if (key !== lastKey) { lastKey = key; renderStructure(); }
   renderLive();
@@ -121,7 +131,8 @@ function renderStructure() {
       <div class="ctrl">${st.deadline ? '<button class="btn" id="add-time">+30초</button>' : ''}<button class="btn gold big" id="reveal">마감 · 선생님 발표</button></div>`;
   } else if (st.phase === 'reveal') {
     const last = st.round >= G.ROUNDS;
-    ctrl = `<p>${rt} 대시보드에 회사별 ${s.reveal === 'num' ? '변동 코인' : '오름·내림'}이 발표되었습니다.</p>
+    const hid = Object.entries(D.secrets || {}).filter(([, x]) => x.round === st.round).map(([uid, x]) => `${esc(G.units(D).find((u) => u.id === uid)?.name || '')} → ${G.companyOf(x.company)?.name}`).join(', ');
+    ctrl = `<p>${rt} 대시보드에 회사별 ${s.reveal === 'num' ? '변동 코인' : '오름·내림'}과 주가 그래프가 발표되었습니다.${hid ? `<br>🔒 이번 라운드 시크릿: ${hid}` : ''}</p>
       <div class="ctrl">${last ? '<button class="btn primary big" id="final">🏆 10라운드 끝 · 결과 확인</button>' : `<button class="btn primary big" id="start-round">${st.round + 1}라운드 · 회사 고르기</button>`}</div>`;
   } else if (st.phase === 'final') {
     ctrl = `<h2>🏆 결과 확인</h2><div class="ctrl" style="margin-bottom:10px">${(st.step || 0) === 0 ? '<button class="btn gold big" id="step">▶ 순위 발표</button>' : '<button class="btn ghost" id="step-back">◀ 변동표 화면으로</button>'}</div>`;
@@ -130,7 +141,7 @@ function renderStructure() {
   const bar = `<div class="phase-bar">${PHASES.map(([k, l]) => `<span class="tag ${k === st.phase ? 'now' : ''}">${l}</span>`).join('')}</div>`;
   m.innerHTML = bar + `<div class="panel">${ctrl}${decodeBtn ? `<div class="ctrl" style="margin-top:10px">${decodeBtn}</div>` : ''}</div>
     <div class="panel"><h2>${s.mode === 'team' ? '모둠' : '학생'}별 선택과 점수 (교사만)</h2><div id="live" style="overflow:auto"></div></div>
-    <div class="panel"><h2>교사용 정답표</h2>${historyHTML(D, G.ROUNDS, true)}<p class="muted small">매 라운드 가장 많이 오르는 회사를 고르면 만점 ${G.MAX_SCORE}코인</p></div>
+    <div class="panel"><h2>교사용 정답표 <span class="tag">${G.ver(D).label}</span></h2>${historyHTML(D, G.ROUNDS, true, null, '*')}${chartSVG(D, '*', G.ROUNDS, true)}<p class="muted small">매 라운드 가장 많이 오르는 회사를 고르면 변동 ${G.signed(G.maxScore(D))}코인 · 처음 ${s.startCoins ?? 50}코인</p></div>
     <div class="panel"><div class="ctrl"><button class="btn ghost" id="reset-game">처음부터 다시 (학생 유지)</button><span class="muted small">선택·점수가 모두 지워집니다.</span></div></div>`;
   bind();
 }
@@ -153,7 +164,7 @@ function bind() {
   on('step', () => db.update(`rooms/${room}/state`, { step: 1 }));
   on('step-back', () => db.update(`rooms/${room}/state`, { step: 0 }));
   on('decode', () => db.update(`rooms/${room}/state`, { decoded: !ST().decoded }));
-  on('reset-game', async () => { if (confirm('처음부터 다시 할까요? 선택·점수가 모두 지워집니다.')) await db.update(`rooms/${room}`, { picks: null, ests: null, state: { phase: 'lobby', round: 0 } }); });
+  on('reset-game', async () => { if (confirm('처음부터 다시 할까요? 선택·점수가 모두 지워집니다.')) await db.update(`rooms/${room}`, { picks: null, ests: null, secrets: null, state: { phase: 'lobby', round: 0 } }); });
 }
 
 async function reveal() {
@@ -179,20 +190,18 @@ function renderLive() {
   const cnt = $('#cnt'); if (cnt) cnt.textContent = `선택 완료 ${us.filter((u) => picks[u.id]).length} / ${us.length}${s.mode === 'team' ? '모둠' : '명'}`;
   const live = $('#live'); if (!live) return;
   const upTo = st.phase === 'final' ? G.ROUNDS : Math.max(0, (st.phase === 'reveal' ? st.round : st.round - 1));
-  live.innerHTML = `<table class="t"><tr><th class="l">${s.mode === 'team' ? '모둠' : '이름'}</th>${Array.from({ length: G.ROUNDS }, (_, i) => `<th>${i + 1}R</th>`).join('')}<th>점수</th><th>학생 계산</th></tr>
+  live.innerHTML = `<table class="t"><tr><th class="l">${s.mode === 'team' ? '모둠' : '이름'}</th>${Array.from({ length: G.ROUNDS }, (_, i) => `<th>${i + 1}R</th>`).join('')}<th>시크릿</th><th>변동</th><th>코인</th></tr>
     ${us.map((u) => {
       const sc = G.scoreOf(D, u.id, upTo);
-      let estSum = 0, estAny = false;
+      const sec = G.secretOf(D, u.id);
       const cells = Array.from({ length: G.ROUNDS }, (_, i) => {
         const p = D.picks?.[G.rk(i + 1)]?.[u.id];
-        const e = D.ests?.[G.rk(i + 1)]?.[u.id];
-        if (e !== undefined && e !== null) { estSum += Number(e); estAny = true; }
         if (!p) return '<td class="muted">·</td>';
-        const c = G.companyOf(p.company); const v = G.changeOf(p.company, i + 1);
+        const c = G.companyOf(p.company); const v = G.changeOf(D, p.company, i + 1);
         return `<td title="${esc(p.by || '')}">${c.emoji}<br><span class="small d-${G.dir(v)}">${G.signed(v)}</span></td>`;
       }).join('');
-      return `<tr><td class="l"><b>${esc(u.name)}</b>${s.mode === 'team' ? `<br><span class="muted small">${esc(u.members.join(', '))}</span>` : ''}</td>${cells}<td><b>${sc.total}</b></td><td>${estAny ? estSum : '-'}</td></tr>`;
-    }).join('')}</table><p class="muted small">점수 = 오른 코인 합 − 내린 코인 합 (${upTo}라운드까지) · 학생 계산 = 학생이 적은 변동 코인의 합</p>`;
+      return `<tr><td class="l"><b>${esc(u.name)}</b>${s.mode === 'team' ? `<br><span class="muted small">${esc(u.members.join(', '))}</span>` : ''}</td>${cells}<td>${sec ? `${sec.round}R ${G.companyOf(sec.company)?.emoji}` : '-'}</td><td class="d-${G.dir(sc.total)}">${G.signed(sc.total)}</td><td><b>${sc.coins}</b></td></tr>`;
+    }).join('')}</table><p class="muted small">코인 = 처음 코인 + 오른 코인 합 − 내린 코인 합 (${upTo}라운드까지). 학생은 자기 ${s.mode === 'team' ? '모둠' : ''} 코인만 봅니다.</p>`;
 }
 
 setInterval(() => {
