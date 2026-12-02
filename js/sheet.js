@@ -44,7 +44,7 @@ function draw() {
   const team = opt.m === 'team';
   const unitWord = team ? '우리 모둠' : '나';
   const math = MATH_SETS[opt.g];
-  const head = (n) => `<div class="top"><div><h1>미스터리 <span>거래소</span></h1><div class="ver">${V.label} · 활동지 ${n}/4</div></div>
+  const head = (n) => `<div class="top"><div><h1>미스터리 <span>거래소</span></h1><div class="ver">${V.label} · 활동지 ${n}/5</div></div>
     <div class="who">${team ? '모둠 <u>&nbsp;</u> ' : ''}이름 <u>&nbsp;</u></div></div>`;
 
   const p1 = `<section class="page ${opt.v === 'hard' ? 'hard' : ''}">${head(1)}
@@ -63,28 +63,39 @@ function draw() {
       ${G.COMPANIES.map((c) => `<tr><td class="c">${c.emoji} ${c.name}</td>${R.map(() => '<td></td>').join('')}</tr>`).join('')}</table>
   </section>`;
 
-  const p3 = `<section class="page">${head(3)}
-    <h2>4. 투자 기록하기</h2>
+  const pr = `<section class="page">${head(3)}
+    <h2>4. 주가 기록하기</h2>
+    <p class="q">라운드마다 발표되는 <span class="key">모든 회사의 주가와 변동</span>을 적습니다.</p>
+    <table class="prices"><tr><th>회사</th><th></th><th>시작</th>${R.map((r) => `<th>${r}R</th>`).join('')}</tr>
+      ${G.COMPANIES.map((c) => `<tr><td class="c" rowspan="2">${c.emoji} ${c.name}</td><td class="k">주가</td><td><b>${BASE}</b></td>${R.map(() => '<td></td>').join('')}</tr>
+        <tr class="chg"><td class="k">변동</td><td>—</td>${R.map(() => '<td></td>').join('')}</tr>`).join('')}</table>
+    <h2>발견한 규칙</h2>
+    <table class="rules"><tr><th style="width:36mm">회사</th><th>주가 기록에서 찾은 규칙</th></tr>
+      ${G.COMPANIES.map((c) => `<tr><td class="c">${c.emoji} ${c.name}</td><td></td></tr>`).join('')}</table>
+  </section>`;
+
+  const p3 = `<section class="page">${head(4)}
+    <h2>5. 투자 기록하기</h2>
     <p class="q">처음 코인은 <span class="key">${opt.s}코인</span>, 모든 회사의 시작 주가는 <span class="key">1주 ${BASE}코인</span>입니다. 가진 코인 안에서 <span class="key">여러 회사</span>의 주식을 살 수 있습니다.</p>
-    <table class="rec"><tr><th style="width:13mm">라운드</th><th>산 주식 (회사와 주식 수)</th><th style="width:19mm">쓴 코인</th><th style="width:19mm">번 코인</th><th style="width:19mm">내 코인</th><th style="width:10mm">🔒</th></tr>
+    <table class="rec"><tr><th style="width:17mm">라운드</th><th>산 주식 (회사와 주식 수)</th><th style="width:19mm">쓴 코인</th><th style="width:19mm">번 코인</th><th style="width:19mm">내 코인</th><th style="width:10mm">🔒</th></tr>
       <tr><td>시작</td><td>—</td><td>—</td><td>—</td><td><b>${opt.s}</b></td><td>—</td></tr>
       ${R.map((r) => `<tr><td>${r}R</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</table>
     <table style="margin-top:6mm"><tr><th style="width:34%">최종 코인</th><th style="width:33%">순위</th><th>시크릿을 건 라운드와 회사</th></tr><tr><td style="height:14mm"></td><td></td><td></td></tr></table>
   </section>`;
 
-  const p4 = `<section class="page">${head(4)}
-    <h2>5. 주가 그래프 그리기</h2>
+  const p4 = `<section class="page">${head(5)}
+    <h2>6. 주가 그래프 그리기</h2>
     <p class="q">모든 회사는 <span class="key">주가 ${BASE}</span>에서 시작합니다. 관심 있는 회사의 주가를 꺾은선으로 그립니다.</p>
     <div class="grid">${gridSVG()}</div>
     <table style="margin-top:3mm"><tr><th>그린 회사</th><th>가장 크게 오른 라운드</th><th>가장 크게 내린 라운드</th></tr><tr><td style="height:13mm"></td><td></td><td></td></tr></table>
-    <h2>6. 투자 돌아보기</h2>
+    <h2>7. 투자 돌아보기</h2>
     <p class="q">어떤 규칙을 찾았을 때 <span class="key">투자가 가장 잘 되었나요?</span></p>
     <div class="box" style="height:34mm"></div>
     <p class="q" style="margin-top:4mm">시크릿은 <span class="key">어떤 순간</span>에 쓰는 것이 좋을까요?</p>
     <div class="box" style="height:30mm"></div>
   </section>`;
 
-  $('#sheet').innerHTML = p1 + p2 + p3 + p4;
+  $('#sheet').innerHTML = p1 + p2 + pr + p3 + p4;
   document.title = `미스터리 거래소 활동지 (${V.label})`;
 }
 draw();
