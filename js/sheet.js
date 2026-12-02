@@ -1,5 +1,5 @@
 import * as G from './game.js';
-import { MATH_SETS, BASE, axisOf } from './views.js';
+import { mathOf, BASE, axisOf } from './views.js';
 
 const $ = (q) => document.querySelector(q);
 const P = new URLSearchParams(location.search);
@@ -43,7 +43,7 @@ function draw() {
   const V = G.VERSIONS[opt.v];
   const team = opt.m === 'team';
   const unitWord = team ? '우리 모둠' : '나';
-  const math = MATH_SETS[opt.g];
+  const M = mathOf(opt.v), math = M[opt.g];
   const head = (n) => `<div class="top"><div><h1>미스터리 <span>거래소</span></h1><div class="ver">${V.label} · 활동지 ${n}/5</div></div>
     <div class="who">${team ? '모둠 <u>&nbsp;</u> ' : ''}이름 <u>&nbsp;</u></div></div>`;
 
@@ -55,8 +55,8 @@ function draw() {
 
   const p2 = `<section class="page">${head(2)}
     <h2>2. 폭등 라운드 알아내기</h2>
-    <p class="q">🍎 사과농장은 <span class="key">두 문제의 답과 같은 라운드</span>에 폭등합니다.</p>
-    <div class="math">${math.qs.map(([q, fig], i) => `<div class="mq"><p><b>문제 ${i + 1}</b> ${q}</p>${fig}<div class="work"></div><div class="ans">답:</div></div>`).join('')}</div>
+    <p class="q">🍎 ${M.note.replace('사과농장이 ', '<span class="key">사과농장</span>이 ')}</p>
+    <div class="math">${math.qs.map(([q, fig], i) => `<div class="mq"><p><b>문제${math.qs.length > 1 ? ' ' + (i + 1) : ''}</b> ${q}</p>${fig}<div class="work"></div><div class="ans">답:</div></div>`).join('')}</div>
     <h2>3. 주가 변동 예상하기</h2>
     <p class="q">라운드마다 <span class="key">몇 코인 오르고 내릴지</span> 적습니다. (오르면 +, 내리면 −)</p>
     <table class="pred"><tr><th>회사</th>${R.map((r) => `<th>${r}R</th>`).join('')}</tr>

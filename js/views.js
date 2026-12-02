@@ -61,7 +61,7 @@ export function chartSVG(D, viewer, upTo, showNums = true) {
     <div class="legend">${G.COMPANIES.map((c) => `<span><i style="background:${c.color}"></i>${c.emoji} ${c.name}</span>`).join('')}<span class="muted">🔒 = 시크릿 (점선은 가려진 변동을 뺀 값)</span></div></div>`;
 }
 
-// 사과농장 수학 힌트 — 학년별 2문제, 답은 모두 3과 10 (사과농장이 폭등하는 라운드)
+// 사과농장 수학 힌트 그림
 const FIG = {
   para: `<svg viewBox="0 0 240 120" aria-label="평행사변형"><polygon points="60,15 230,15 180,105 10,105" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="3"/>
       <text x="52" y="12" fill="#f4f2ec" font-size="15">ㄱ</text><text x="230" y="12" fill="#f4f2ec" font-size="15">ㄹ</text><text x="0" y="118" fill="#f4f2ec" font-size="15">ㄴ</text><text x="182" y="118" fill="#f4f2ec" font-size="15">ㄷ</text>
@@ -77,23 +77,65 @@ const FIG = {
   circle: `<svg viewBox="0 0 240 130" aria-label="원"><circle cx="120" cy="65" r="55" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="3"/><line x1="120" y1="65" x2="175" y2="65" stroke="#f5c542" stroke-width="3"/><circle cx="120" cy="65" r="3" fill="#f4f2ec"/>
       <text x="132" y="58" fill="#f5c542" font-size="13">반지름 □</text><text x="64" y="128" fill="#f4f2ec" font-size="12">원주 62 cm · 원주율 3.1</text></svg>`,
 };
-export const MATH_SETS = {
-  '4': { label: '4학년', qs: [
-    ['평행사변형 ㄱㄴㄷㄹ에서 각 ㄱ의 크기는 110°이고, 각 ㄴ의 크기는 (□×10+40)°입니다. □에 알맞은 수는 무엇일까요?', FIG.para],
-    ['네 변의 길이의 합이 56 cm인 마름모 ㄱㄴㄷㄹ에서 변 ㄱㄴ의 길이는 (□+4) cm입니다. □에 알맞은 수는 무엇일까요?', FIG.rhombus]] },
-  '5': { label: '5학년', qs: [
-    ['12와 18의 최대공약수를 2로 나눈 몫은 무엇일까요?', FIG.divisor],
-    ['지우가 월요일부터 금요일까지 접은 종이학 수입니다. 하루에 평균 몇 개를 접었을까요?', FIG.scores]] },
-  '6': { label: '6학년', qs: [
-    ['부피가 90 cm³인 직육면체의 가로는 5 cm, 세로는 6 cm입니다. 높이 □는 몇 cm일까요?', FIG.cuboid],
-    ['원주가 62 cm인 원이 있습니다. 원주율을 3.1로 할 때, 이 원의 반지름 □는 몇 cm일까요?', FIG.circle]] },
-};
-export const mathGrade = (m) => (m === 'app' ? '4' : m);   // 예전 설정값 호환
+const box = (label, lines) => `<svg viewBox="0 0 240 110" aria-label="${label}"><rect x="10" y="10" width="220" height="90" rx="12" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="2"/>
+      ${lines.map((t, i) => `<text x="120" y="${lines.length === 1 ? 64 : 46 + i * 32}" text-anchor="middle" fill="#f4f2ec" font-size="${lines.length === 1 ? 22 : 17}">${t}</text>`).join('')}</svg>`;
+Object.assign(FIG, {
+  tri: `<svg viewBox="0 0 240 130" aria-label="정삼각형"><polygon points="120,12 205,118 35,118" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="3"/><text x="6" y="64" fill="#f5c542" font-size="13">(□+5) cm</text></svg>`,
+  iso: `<svg viewBox="0 0 240 130" aria-label="이등변삼각형"><polygon points="120,12 190,118 50,118" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="3"/>
+      <text x="64" y="112" fill="#f5c542" font-size="13">70°</text><text x="152" y="112" fill="#f5c542" font-size="13">70°</text><text x="120" y="62" text-anchor="middle" fill="#f5c542" font-size="13">(□×10)°</text></svg>`,
+  paraH: `<svg viewBox="0 0 240 125" aria-label="평행사변형"><polygon points="60,20 230,20 180,100 10,100" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="3"/><line x1="60" y1="20" x2="60" y2="100" stroke="#f5c542" stroke-width="2" stroke-dasharray="5 4"/>
+      <text x="66" y="66" fill="#f5c542" font-size="13">□ cm</text><text x="74" y="118" fill="#f4f2ec" font-size="13">12 cm</text><text x="120" y="66" fill="#f4f2ec" font-size="13">넓이 24 cm²</text></svg>`,
+  prism: `<svg viewBox="0 0 240 130" aria-label="각기둥"><polygon points="70,20 120,10 170,20 180,38 150,48 90,48 60,38" fill="rgba(155,107,223,.25)" stroke="#c9b3f5" stroke-width="2.5"/>
+      <polygon points="70,92 120,82 170,92 180,110 150,120 90,120 60,110" fill="none" stroke="#c9b3f5" stroke-width="2.5"/>
+      ${[[60, 38, 60, 110], [90, 48, 90, 120], [150, 48, 150, 120], [180, 38, 180, 110]].map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#c9b3f5" stroke-width="2.5"/>`).join('')}
+      <text x="190" y="80" fill="#f5c542" font-size="13">꼭짓점</text><text x="190" y="98" fill="#f5c542" font-size="13">14개</text></svg>`,
+  cube: `<svg viewBox="0 0 240 130" aria-label="정육면체"><polygon points="60,45 145,45 145,125 60,125" fill="rgba(155,107,223,.25)" stroke="#c9b3f5" stroke-width="3"/><polygon points="60,45 95,15 180,15 145,45" fill="rgba(155,107,223,.15)" stroke="#c9b3f5" stroke-width="3"/><polygon points="145,45 180,15 180,95 145,125" fill="rgba(155,107,223,.1)" stroke="#c9b3f5" stroke-width="3"/>
+      <text x="16" y="90" fill="#f5c542" font-size="13">□ cm</text><text x="186" y="70" fill="#f4f2ec" font-size="12">모서리 길이</text><text x="186" y="86" fill="#f4f2ec" font-size="12">합 48 cm</text></svg>`,
+  circleA: `<svg viewBox="0 0 240 130" aria-label="원"><circle cx="120" cy="65" r="55" fill="rgba(155,107,223,.18)" stroke="#c9b3f5" stroke-width="3"/><line x1="120" y1="65" x2="175" y2="65" stroke="#f5c542" stroke-width="3"/><circle cx="120" cy="65" r="3" fill="#f4f2ec"/>
+      <text x="132" y="58" fill="#f5c542" font-size="13">반지름 □</text><text x="58" y="128" fill="#f4f2ec" font-size="12">넓이 49.6 cm² · 원주율 3.1</text></svg>`,
+});
 
-export function mathHintHTML(grade = '4') {
-  const set = MATH_SETS[mathGrade(grade)] || MATH_SETS['4'];
-  return `<div class="math">${set.qs.map(([q, fig], i) => `<div class="mq"><p><b>문제 ${i + 1}</b> ${q}</p>${fig}</div>`).join('')}
-    <p class="muted small">${set.label} 문제 · 두 문제의 답이 사과농장이 폭등하는 라운드입니다.</p></div>`;
+// 난이도마다 문제와 답(=사과농장 폭등 라운드)이 다름. 보통은 진행 중인 게임이 있어 그대로 둠
+export const MATH_BY_VER = {
+  easy: {
+    note: '두 문제의 답이 사과농장이 폭등하는 라운드입니다.', answer: '2, 7',
+    '4': { label: '4학년', qs: [
+      ['정삼각형의 세 변의 길이의 합은 21 cm이고, 한 변의 길이는 (□+5) cm입니다. □에 알맞은 수는 무엇일까요?', FIG.tri],
+      ['□에 알맞은 수는 무엇일까요?', box('분수의 덧셈', ['3/9 + □/9 = 1과 1/9'])]] },
+    '5': { label: '5학년', qs: [
+      ['넓이가 24 cm²인 평행사변형의 밑변은 12 cm입니다. 높이 □는 몇 cm일까요?', FIG.paraH],
+      ['14와 21의 최대공약수는 무엇일까요?', box('약수', ['14의 약수: 1, 2, 7, 14', '21의 약수: 1, 3, 7, 21'])]] },
+    '6': { label: '6학년', qs: [
+      ['□에 알맞은 수는 무엇일까요?', box('분수의 나눗셈', ['1과 3/5 ÷ 4/5 = □'])],
+      ['꼭짓점이 14개인 각기둥이 있습니다. 이 각기둥의 옆면은 몇 개일까요?', FIG.prism]] },
+  },
+  normal: {
+    note: '두 문제의 답이 사과농장이 폭등하는 라운드입니다.', answer: '3, 10',
+    '4': { label: '4학년', qs: [
+      ['평행사변형 ㄱㄴㄷㄹ에서 각 ㄱ의 크기는 110°이고, 각 ㄴ의 크기는 (□×10+40)°입니다. □에 알맞은 수는 무엇일까요?', FIG.para],
+      ['네 변의 길이의 합이 56 cm인 마름모 ㄱㄴㄷㄹ에서 변 ㄱㄴ의 길이는 (□+4) cm입니다. □에 알맞은 수는 무엇일까요?', FIG.rhombus]] },
+    '5': { label: '5학년', qs: [
+      ['12와 18의 최대공약수를 2로 나눈 몫은 무엇일까요?', FIG.divisor],
+      ['지우가 월요일부터 금요일까지 접은 종이학 수입니다. 하루에 평균 몇 개를 접었을까요?', FIG.scores]] },
+    '6': { label: '6학년', qs: [
+      ['부피가 90 cm³인 직육면체의 가로는 5 cm, 세로는 6 cm입니다. 높이 □는 몇 cm일까요?', FIG.cuboid],
+      ['원주가 62 cm인 원이 있습니다. 원주율을 3.1로 할 때, 이 원의 반지름 □는 몇 cm일까요?', FIG.circle]] },
+  },
+  hard: {
+    note: '문제의 답은 사과농장이 처음 폭등하는 라운드입니다. 두 번째 폭등은 초성 힌트에서 찾습니다.', answer: '4 (두 번째 폭등 4×2+1=9)',
+    '4': { label: '4학년', qs: [['이등변삼각형의 두 각이 각각 70°입니다. 나머지 한 각의 크기가 (□×10)°일 때, □에 알맞은 수는 무엇일까요?', FIG.iso]] },
+    '5': { label: '5학년', qs: [['정육면체의 모든 모서리 길이의 합은 48 cm입니다. 한 모서리의 길이 □는 몇 cm일까요?', FIG.cube]] },
+    '6': { label: '6학년', qs: [['넓이가 49.6 cm²인 원이 있습니다. 원주율을 3.1로 할 때, 이 원의 반지름 □는 몇 cm일까요?', FIG.circleA]] },
+  },
+};
+export const MATH_SETS = MATH_BY_VER.normal;   // 예전 코드 호환
+export const mathGrade = (m) => (m === 'app' ? '4' : m);   // 예전 설정값 호환
+export const mathOf = (version) => MATH_BY_VER[version] || MATH_BY_VER.easy;
+
+export function mathHintHTML(grade = '4', version = 'easy') {
+  const m = mathOf(version), set = m[mathGrade(grade)] || m['6'];
+  return `<div class="math">${set.qs.map(([q, fig], i) => `<div class="mq"><p><b>문제${set.qs.length > 1 ? ' ' + (i + 1) : ''}</b> ${q}</p>${fig}</div>`).join('')}
+    <p class="muted small">${set.label} 문제 · ${m.note}</p></div>`;
 }
 
 // 라운드 기록표: showNums=false 면 오름/내림만

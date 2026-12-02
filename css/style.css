@@ -346,3 +346,4 @@ details.adv{margin-top:12px}details.adv summary{cursor:pointer;color:var(--muted
 .arow.open{background:color-mix(in srgb,var(--cc) 14%,transparent)}
 .arow.open .atext{color:#fff;animation:pop .45s ease}
 @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.math .mq:only-child{grid-column:1/-1;max-width:520px;justify-self:center;width:100%}

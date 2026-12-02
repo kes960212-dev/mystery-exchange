@@ -2,7 +2,7 @@ import { db, LOCAL_MODE } from './db.js';
 import { TEACHER_PIN } from './firebase-config.js';
 import * as G from './game.js';
 import { $, $$, esc, toast, withParams, fmtTime, localBanner, pinGate, roomFromURL, studentURL, qrSVG } from './ui.js';
-import { PHASES, historyHTML, chartSVG } from './views.js';
+import { PHASES, historyHTML, chartSVG, mathOf } from './views.js';
 
 localBanner(LOCAL_MODE);
 await pinGate(TEACHER_PIN);
@@ -122,7 +122,7 @@ function renderStructure() {
       <div id="jnames" style="margin:12px 0"></div>
       <div class="ctrl"><button class="btn primary big" id="go-hint">게임 시작 · 초성 힌트 공개</button></div>`;
   } else if (st.phase === 'hint') {
-    ctrl = `<p>대시보드에 초성 힌트${s.math !== 'sheet' ? `와 사과농장 수학 문제(${s.math === 'app' ? 4 : s.math}학년)가` : '가'} 나옵니다. ${s.mode === 'team' ? '모둠별로' : '각자'} 해독할 시간을 줍니다.${s.math !== 'sheet' ? ' <span class="muted small">(수학 문제 정답: 3, 10)</span>' : ''}</p>
+    ctrl = `<p>대시보드에 초성 힌트${s.math !== 'sheet' ? `와 사과농장 수학 문제(${s.math === 'app' ? 4 : s.math}학년)가` : '가'} 나옵니다. ${s.mode === 'team' ? '모둠별로' : '각자'} 해독할 시간을 줍니다.${s.math !== 'sheet' ? ` <span class="muted small">(수학 문제 정답: ${mathOf(s.version).answer})</span>` : ''}</p>
       <div class="ctrl"><button class="btn primary big" id="start-round">1라운드 · 회사 고르기</button></div>`;
   } else if (st.phase === 'choose') {
     ctrl = `<div class="row">${rt}<b class="grow" id="cnt"></b><span class="timer" id="t-timer" style="font-size:2.2rem"></span></div>

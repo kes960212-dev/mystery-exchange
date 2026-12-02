@@ -134,7 +134,7 @@ function render() {
       <div class="info" style="text-align:left;line-height:1.8">🔎 <b>관찰</b> — 10라운드 동안 회사의 주가 그래프를 살펴봅니다<br>🧩 <b>추리</b> — 초성 힌트와 수학 힌트로 규칙을 찾습니다<br>💰 <b>투자</b> — 라운드마다 가진 코인 안에서 여러 회사 주식을 원하는 만큼(1주, 2주 …) 삽니다. 모든 회사는 1주 ${G.START_PRICE}코인에서 시작합니다<br>🔒 <b>시크릿</b> — 한 번, 그 라운드 발표 때 회사 1곳의 변동을 다른 ${team ? '모둠' : '친구'}에게 가립니다</div>`;
   } else if (phase === 'hint') {
     main = `<div class="info big">🧩 초성 힌트를 해독합니다</div><p class="muted small" style="text-align:center">${team ? '모둠 친구와 함께' : '혼자서'} 각 회사의 규칙을 찾습니다. <span class="tag">${G.ver(D).label}</span></p>
-      ${hintsHTML(D, !!st().decoded)}${S().math !== 'sheet' ? `<h3 style="margin-top:14px">🍎 사과농장 수학 힌트</h3>${mathHintHTML(S().math)}` : '<p class="muted small">🍎 사과농장 수학 문제는 활동지에 있습니다.</p>'}`;
+      ${hintsHTML(D, !!st().decoded)}${S().math !== 'sheet' ? `<h3 style="margin-top:14px">🍎 사과농장 수학 힌트</h3>${mathHintHTML(S().math, S().version)}` : '<p class="muted small">🍎 사과농장 수학 문제는 활동지에 있습니다.</p>'}`;
   } else if (phase === 'choose') {
     const left = st().deadline ? (st().deadline - db.now()) / 1000 : null;
     main = `<div class="info"><b>${st().round}라운드</b> — ${team ? '모둠이 의논해서' : ''} 가진 코인 안에서 <b>여러 회사</b>의 주식을 원하는 만큼 삽니다.${team ? '<br><span class="muted small">모둠 안에서 누가 눌러도 모둠의 주문이 됩니다. 마감 전까지 바꿀 수 있습니다.</span>' : ''}
@@ -171,7 +171,7 @@ function render() {
   app.innerHTML = `<div class="stu-page">
     <div class="stu-head"><div class="who">${esc(p.name)}${team && unit ? ` <span class="tag">${unit.name}</span>` : ''}</div>
       <div class="row">${st().round ? `<span class="tag red">${st().round}/${G.ROUNDS}R</span>` : ''}${canHint ? `<button class="btn ${showHints ? 'gold' : ''}" id="hint-btn">🧩 힌트</button>` : ''}</div></div>
-    ${canHint && showHints ? `<div class="panel">${hintsHTML(D, !!st().decoded)}${S().math !== 'sheet' ? `<details style="margin-top:10px"><summary>🍎 사과농장 수학 힌트</summary>${mathHintHTML(S().math)}</details>` : ''}</div>` : ''}
+    ${canHint && showHints ? `<div class="panel">${hintsHTML(D, !!st().decoded)}${S().math !== 'sheet' ? `<details style="margin-top:10px"><summary>🍎 사과농장 수학 힌트</summary>${mathHintHTML(S().math, S().version)}</details>` : ''}</div>` : ''}
     ${main}</div>`;
   bind(uid);
 }

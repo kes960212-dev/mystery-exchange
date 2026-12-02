@@ -50,7 +50,7 @@ function render() {
       </div>`;
   } else if (phase === 'hint') {
     body = `${big(st().decoded ? '초성 힌트 해독' : '🧩 초성 힌트 — 규칙을 찾아냅니다')}<p class="muted" style="text-align:center">${G.ver(D).label} · ${G.ver(D).desc}</p>${hintsHTML(D, !!st().decoded)}
-      ${s.math !== 'sheet' ? `<div style="margin-top:1vh"><h3>🍎 사과농장 수학 힌트</h3>${mathHintHTML(S().math)}</div>` : ''}`;
+      ${s.math !== 'sheet' ? `<div style="margin-top:1vh"><h3>🍎 사과농장 수학 힌트</h3>${mathHintHTML(S().math, S().version)}</div>` : ''}`;
   } else if (phase === 'choose') {
     const picks = D.picks?.[RK()] || {};
     const n = us.filter((u) => G.totalShares(G.holdingsOf(picks[u.id])) > 0).length;
