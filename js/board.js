@@ -49,7 +49,7 @@ function render() {
       </div>`;
   } else if (phase === 'hint') {
     body = `${big(st().decoded ? '초성 힌트 해독' : '🧩 초성 힌트 — 규칙을 찾아냅니다')}${hintsHTML(!!st().decoded)}
-      ${s.math === 'app' ? `<div style="margin-top:1vh"><h3>🍎 사과농장 수학 힌트</h3>${mathHintHTML()}</div>` : ''}`;
+      ${s.math !== 'sheet' ? `<div style="margin-top:1vh"><h3>🍎 사과농장 수학 힌트</h3>${mathHintHTML(S().math)}</div>` : ''}`;
   } else if (phase === 'choose') {
     const picks = D.picks?.[RK()] || {};
     const n = us.filter((u) => picks[u.id]).length;

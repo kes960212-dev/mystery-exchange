@@ -40,7 +40,7 @@ function boot() {
           <label class="f">진행 방식<select id="c-mode"><option value="team" selected>모둠전 (추천)</option><option value="solo">개인전</option></select></label>
           <label class="f">모둠 수<input type="number" id="c-teams" min="2" max="8" value="${G.teamsFor(23)}"></label>
           <label class="f">선생님 발표<select id="c-reveal"><option value="dir" selected>오름·내림만 (코인 수는 힌트로)</option><option value="num">코인 수까지 공개</option></select></label>
-          <label class="f">사과농장 수학 힌트<select id="c-math"><option value="app" selected>앱에 4학년 문제 보여 주기</option><option value="sheet">학습지 문제 사용 (앱에 안 보임)</option></select></label>
+          <label class="f">사과농장 수학 힌트<select id="c-math"><option value="4">4학년 문제</option><option value="5">5학년 문제</option><option value="6" selected>6학년 문제</option><option value="sheet">학습지 문제 사용 (앱에 안 보임)</option></select></label>
           <label class="f">회사 고르기 시간(초, 0=무제한)<input type="number" id="c-sec" min="0" max="600" step="10" value="60"></label>
         </div>
         <p class="muted small" id="c-note"></p>
@@ -113,7 +113,7 @@ function renderStructure() {
       <div id="jnames" style="margin:12px 0"></div>
       <div class="ctrl"><button class="btn primary big" id="go-hint">게임 시작 · 초성 힌트 공개</button></div>`;
   } else if (st.phase === 'hint') {
-    ctrl = `<p>대시보드에 초성 힌트${s.math === 'app' ? '와 사과농장 수학 문제가' : '가'} 나옵니다. ${s.mode === 'team' ? '모둠별로' : '각자'} 해독할 시간을 줍니다.</p>
+    ctrl = `<p>대시보드에 초성 힌트${s.math !== 'sheet' ? `와 사과농장 수학 문제(${s.math === 'app' ? 4 : s.math}학년)가` : '가'} 나옵니다. ${s.mode === 'team' ? '모둠별로' : '각자'} 해독할 시간을 줍니다.${s.math !== 'sheet' ? ' <span class="muted small">(수학 문제 정답: 3, 10)</span>' : ''}</p>
       <div class="ctrl"><button class="btn primary big" id="start-round">1라운드 · 회사 고르기</button></div>`;
   } else if (st.phase === 'choose') {
     ctrl = `<div class="row">${rt}<b class="grow" id="cnt"></b><span class="timer" id="t-timer" style="font-size:2.2rem"></span></div>
